@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+/*
+ * IDENTIDAD VISUAL — la misma de la carta de Chomy's:
+ * amarillo pollito, madera del letrero, verde hoja y rojo brasa.
+ */
+@theme {
+  --color-maiz: #fff6dc;
+  --color-papel: #fffdf6;
+  --color-pollito: #ffc52e;
+  --color-pollito-claro: #ffe08a;
+  --color-tierra: #3a2614;
+  --color-tierra-suave: #6b5236;
+  --color-madera: #7a4a22;
+  --color-madera-oscura: #5c3517;
+  --color-hoja: #2e7d32;
+  --color-hoja-clara: #d9f0d4;
+  --color-brasa: #c13a1b;
+  --color-brasa-clara: #fde0d6;
+  --color-linea: #e9d9b4;
+  --color-noche: #1f140a;
+  --color-noche-2: #2d1e10;
+
+  --font-letrero: "Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --font-sans: "Rubik Variable", "Segoe UI", system-ui, sans-serif;
+
+  --animate-latido: latido 1.4s ease-in-out infinite;
+  --animate-entrar: entrar 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  --animate-subir: subir 0.25s ease-out both;
+}
+
+@keyframes latido {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(46 125 50 / 0.55); }
+  50% { box-shadow: 0 0 0 10px rgb(46 125 50 / 0); }
+}
+
+@keyframes entrar {
+  from { opacity: 0; transform: translateY(-10px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes subir {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--color-maiz);
+  color: var(--color-tierra);
+  font-family: var(--font-sans);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-tierra);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* Botón con "relieve" de letrero: se hunde al tocarlo. */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.9rem;
+  font-weight: 600;
+  min-height: 3rem;
+  padding: 0 1.1rem;
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.22);
+  transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+  touch-action: manipulation;
+  user-select: none;
+}
+.boton:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.22);
+}
+.boton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.letrero {
+  font-family: var(--font-letrero);
+  letter-spacing: 0.01em;
+}
+
+/* Números siempre del mismo ancho (precios y minutos no "bailan"). */
+.cifras {
+  font-variant-numeric: tabular-nums;
+}
+
+.sin-scroll {
+  scrollbar-width: none;
+}
+.sin-scroll::-webkit-scrollbar {
+  display: none;
+}

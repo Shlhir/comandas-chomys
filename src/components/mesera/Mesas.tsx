@@ -1,0 +1,140 @@
+"use client";
+
+import { useState } from "react";
+import { ajustes } from "@/data/ajustes";
+import { cuentaAbierta, formatoSoles, totalPedidos } from "@/lib/formato";
+import type { Pedido } from "@/lib/tipos";
+import { Icono } from "../Icono";
+import { Modal } from "../Modal";
+
+type Props = { pedidos: Pedido[]; miNombre: string; alElegir: (mesa: string) => void };
+
+type Situacion = "libre" | "ocupada" | "cocina" | "listo";
+
+function situacionDe(abiertos: Pedido[]): Situacion {
+  if (abiertos.some((p) => p.estado === "listo")) return "listo";
+  if (abiertos.some((p) => p.estado === "pendiente" || p.estado === "preparando")) return "cocina";
+  if (abiertos.length) return "ocupada";
+  return "libre";
+}
+
+const estilos: Record<Situacion, string> = {
+  libre: "bg-papel border-linea text-tierra",
+  ocupada: "bg-pollito-claro border-madera/40 text-tierra",
+  cocina: "bg-pollito border-madera text-tierra",
+  listo: "bg-hoja border-hoja text-white animate-latido",
+};
+
+const etiquetas: Record<Situacion, string> = {
+  libre: "Libre",
+  ocupada: "Atendida",
+  cocina: "En cocina",
+  listo: "¡Listo!",
+};
+
+export function Mesas({ pedidos, miNombre, alElegir }: Props) {
+  const [pidiendoLlevar, setPidiendoLlevar] = useState(false);
+  const abiertos = pedidos.filter(cuentaAbierta);
+
+  const mesas = Array.from({ length: ajustes.numeroMesas }, (_, i) => `Mesa ${i + 1}`);
+  const llevar = [...new Set(abiertos.filter((p) => p.mesa.startsWith("Llevar")).map((p) => p.mesa))];
+
+  const tarjeta = (mesa: string, grande?: string) => {
+    const deMesa = abiertos.filter((p) => p.mesa === mesa);
+    const situacion = situacionDe(deMesa);
+    const { total } = totalPedidos(deMesa);
+    const mia = miNombre && deMesa.some((p) => p.mesera === miNombre);
+    return (
+      <button
+        key={mesa}
+        type="button"
+        onClick={() => alElegir(mesa)}
+        aria-label={`${mesa}: ${etiquetas[situacion]}`}
+        className={`relative flex aspect-square flex-col items-center justify-center rounded-3xl border-2 border-b-[6px] p-2 text-center shadow-sm transition active:translate-y-1 active:border-b-2 ${estilos[situacion]}`}
+      >
+        {mia && (
+          <span className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-tierra text-maiz" title="Tu mesa">
+            <Icono nombre="persona" className="size-3.5" />
+          </span>
+        )}
+        <span className={grande ? "letrero line-clamp-2 text-xl leading-tight break-words" : "letrero text-4xl leading-none sm:text-5xl"}>
+          {grande ?? mesa.replace("Mesa ", "")}
+        </span>
+        <span className="mt-1 flex items-center gap-1 text-xs font-semibold tracking-wide uppercase opacity-80">
+          {situacion === "cocina" && <Icono nombre="olla" className="size-3.5" />}
+          {situacion === "listo" && <Icono nombre="campana" className="size-3.5" />}
+          {etiquetas[situacion]}
+        </span>
+        {situacion !== "libre" && total > 0 && <span className="cifras mt-0.5 text-sm font-semibold">{formatoSoles(total)}</span>}
+      </button>
+    );
+  };
+
+  return (
+    <main className="mx-auto max-w-7xl px-3 pt-4 sm:px-5">
+      <h2 className="letrero mb-3 text-2xl text-madera-oscura">Elige la mesa</h2>
+      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+        {mesas.map((m) => tarjeta(m))}
+      </div>
+
+      {ajustes.paraLlevar && (
+        <>
+          <h2 className="letrero mt-7 mb-3 text-2xl text-madera-oscura">Para llevar</h2>
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+            {llevar.map((m) => tarjeta(m, m.replace("Llevar · ", "")))}
+            <button
+              type="button"
+              onClick={() => setPidiendoLlevar(true)}
+              className="flex aspect-square flex-col items-center justify-center rounded-3xl border-2 border-dashed border-madera/50 text-madera transition hover:bg-papel active:scale-95"
+            >
+              <Icono nombre="bolsa" className="size-9" />
+              <span className="mt-1 text-sm font-semibold">Nuevo para llevar</span>
+            </button>
+          </div>
+        </>
+      )}
+
+      {pidiendoLlevar && (
+        <NombreCliente
+          alCerrar={() => setPidiendoLlevar(false)}
+          alElegir={(n) => {
+            setPidiendoLlevar(false);
+            alElegir(`Llevar · ${n}`);
+          }}
+        />
+      )}
+    </main>
+  );
+}
+
+function NombreCliente({ alCerrar, alElegir }: { alCerrar: () => void; alElegir: (nombre: string) => void }) {
+  const [nombre, setNombre] = useState("");
+  const limpio = nombre.trim().slice(0, 30);
+  return (
+    <Modal titulo="Para llevar" alCerrar={alCerrar}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (limpio) alElegir(limpio);
+        }}
+      >
+        <label htmlFor="cliente" className="block text-tierra-suave">
+          Nombre del cliente (para llamarlo cuando esté listo):
+        </label>
+        <input
+          id="cliente"
+          autoFocus
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value)}
+          autoCapitalize="words"
+          maxLength={30}
+          placeholder="Ej.: Sr. Ramos"
+          className="mt-3 h-14 w-full rounded-2xl border-2 border-linea bg-white px-4 text-lg outline-none focus:border-madera"
+        />
+        <button type="submit" disabled={!limpio} className="boton mt-4 w-full bg-madera text-lg text-maiz">
+          Continuar
+        </button>
+      </form>
+    </Modal>
+  );
+}
