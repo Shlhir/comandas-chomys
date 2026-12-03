@@ -1,5 +1,10 @@
 /**
- * MENÚ DE COMANDAS — POLLERÍA CHOMY'S
+ * MENÚ INICIAL DE COMANDAS — POLLERÍA CHOMY'S
+ * -----------------------------------------------------------------------------
+ * ⚠️ Desde que existe la pantalla /carta, la carta real vive en Supabase y se
+ * edita desde la app. Este archivo solo se usa:
+ *   - en MODO DEMO (sin Supabase), y
+ *   - como respaldo si el celular nunca pudo descargar la carta.
  * -----------------------------------------------------------------------------
  * Copiado de la carta virtual (carta-chomys/src/data/carta.ts) con el MISMO
  * formato. Si cambias precios en la carta, puedes copiar los bloques aquí.
@@ -139,8 +144,8 @@ export type Opcion = {
 };
 
 /** Convierte el menú en botones listos para tocar, agrupados por categoría. */
-export function opcionesPorCategoria(): { id: string; nombre: string; opciones: Opcion[] }[] {
-  return menu
+export function opcionesPorCategoria(carta: Categoria[] = menu): { id: string; nombre: string; opciones: Opcion[] }[] {
+  return carta
     .filter((c) => c.visible !== false)
     .map((c) => ({
       id: c.id,

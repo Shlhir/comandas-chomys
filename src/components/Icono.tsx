@@ -18,6 +18,10 @@ const trazos = {
   grafico: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   enviar: "M4 12l16-8-6 16-3-7z",
   pantalla: "M3 4h18v12H3zM8 20h8M12 16v4",
+  candado: "M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11M12 15v2",
+  carta: "M5 3h11l3 3v15H5zM9 8h6M9 12h6M9 16h4",
+  salir: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
+  ojo: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6",
 } as const;
 
 export type NombreIcono = keyof typeof trazos;

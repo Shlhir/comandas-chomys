@@ -11,6 +11,7 @@ import { PedirNombre } from "@/components/mesera/PedirNombre";
 import { sonarPedidoListo } from "@/lib/sonido";
 import { useGuardado } from "@/lib/useGuardado";
 import { usePedidos } from "@/lib/usePedidos";
+import { useCarta } from "@/lib/carta";
 import { contarProductos } from "@/lib/formato";
 
 export default function PantallaMesera() {
@@ -19,6 +20,7 @@ export default function PantallaMesera() {
   const [sinNombre, setSinNombre] = useState(false);
   const [mesaActiva, setMesaActiva] = useState<string | null>(null);
   const { avisos, avisar } = useAvisos();
+  const { categorias: carta } = useCarta();
 
   const { pedidos, conexion, modo, crear, actualizar } = usePedidos((nuevo, anterior) => {
     const reciénListo = nuevo.estado === "listo" && anterior?.estado !== "listo";
@@ -99,6 +101,7 @@ export default function PantallaMesera() {
         <ArmarPedido
           key={mesaActiva}
           mesa={mesaActiva}
+          carta={carta}
           pedidos={pedidos}
           alVolver={() => setMesaActiva(null)}
           alEnviar={async (lineas, nota) => {

@@ -55,6 +55,13 @@ export default function Inicio() {
         ))}
       </nav>
 
+      <Link
+        href="/carta"
+        className="mx-auto mt-6 flex min-h-12 items-center gap-2 rounded-2xl px-4 font-semibold text-madera hover:bg-papel"
+      >
+        <Icono nombre="candado" className="size-4" /> Administrar carta y precios
+      </Link>
+
       <section className="mt-auto pt-10 text-center text-sm text-tierra-suave">
         {modoAlmacen === "demo" ? (
           <p className="mx-auto max-w-md rounded-2xl bg-papel p-4 shadow-sm">

@@ -1,6 +1,6 @@
-import { createClient } from "@supabase/supabase-js";
 import { inicioDeHoy } from "../formato";
 import type { Pedido } from "../tipos";
+import { clienteSupabase } from "../supabase";
 import type { Almacen } from "./tipo";
 
 /**
@@ -9,9 +9,7 @@ import type { Almacen } from "./tipo";
  * La tabla se crea con el archivo `supabase/esquema.sql`.
  */
 export function crearAlmacenNube(url: string, clave: string): Almacen {
-  const supabase = createClient(url, clave, {
-    auth: { persistSession: false },
-  });
+  const supabase = clienteSupabase(url, clave);
   const tabla = () => supabase.from("pedidos");
 
   function revisar<T>(res: { data: T | null; error: { message: string } | null }): T {

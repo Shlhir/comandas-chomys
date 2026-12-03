@@ -3,7 +3,7 @@
 import { nuevoId } from "@/lib/id";
 import { useMemo, useState } from "react";
 import { ajustes } from "@/data/ajustes";
-import { opcionesPorCategoria, type Opcion } from "@/data/menu";
+import { opcionesPorCategoria, type Categoria, type Opcion } from "@/data/menu";
 import { contarProductos, cuentaAbierta, formatoSoles, hora, totalLineas, totalPedidos } from "@/lib/formato";
 import type { Linea, Pedido } from "@/lib/tipos";
 import { Icono } from "../Icono";
@@ -16,19 +16,22 @@ type Borrador = { lineas: LineaBorrador[]; nota: string };
 /** Pedidos a medio anotar de cada mesa: si la mesera sale y vuelve, no se pierden. */
 const borradores = new Map<string, Borrador>();
 
-const categorias = opcionesPorCategoria();
-
 type Props = {
   mesa: string;
+  /** La carta actual (viene de Supabase y se actualiza sola). */
+  carta: Categoria[];
   pedidos: Pedido[];
   alVolver: () => void;
   alEnviar: (lineas: Linea[], nota: string) => Promise<boolean>;
   alAnular: (id: string) => Promise<void>;
 };
 
-export function ArmarPedido({ mesa, pedidos, alVolver, alEnviar, alAnular }: Props) {
+export function ArmarPedido({ mesa, carta, pedidos, alVolver, alEnviar, alAnular }: Props) {
+  const categorias = useMemo(() => opcionesPorCategoria(carta), [carta]);
   const [borrador, setBorradorEstado] = useState<Borrador>(() => borradores.get(mesa) ?? { lineas: [], nota: "" });
-  const [categoria, setCategoria] = useState(categorias[0]?.id);
+  const [categoriaElegida, setCategoria] = useState<string | undefined>(undefined);
+  // Si la categoría elegida desaparece de la carta, se muestra la primera.
+  const categoria = categorias.some((c) => c.id === categoriaElegida) ? categoriaElegida : categorias[0]?.id;
   const [revisando, setRevisando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [porAnular, setPorAnular] = useState<Pedido | null>(null);

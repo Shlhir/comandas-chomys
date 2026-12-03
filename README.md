@@ -10,6 +10,7 @@ App interna para que las meseras anoten los pedidos desde el celular y la cocina
 | Mesera    | `/mesera`  | Meseras        | Elegir mesa → tocar productos → notas → **Enviar a cocina**. Le suena cuando su pedido está listo |
 | Cocina    | `/cocina`  | Cocinero       | Ve los pedidos nuevos con timbre, los pasa a **Preparando** y **¡Listo!**    |
 | Caja      | `/caja`    | Caja / dueños  | Cuentas abiertas por mesa, cobro (Efectivo, Yape, etc.) y **ventas del día** |
+| Carta     | `/carta`   | Dueños (con PIN) | Cambiar precios, marcar agotados, agregar o quitar productos. Llega al instante a las meseras |
 
 ---
 
@@ -41,28 +42,49 @@ Abre http://localhost:3000. Para simular el local, abre **tres pestañas**: `/me
 >
 > Si la laptop se apaga o cierras la terminal, el celular deja de abrir la app. Para tenerla siempre disponible, publícala (paso 4).
 
-## 2. Cambiar productos, precios y ajustes
+## 2. Cambiar precios y productos (pantalla Carta)
+
+1. Abre **`/carta`** (o toca «Administrar carta y precios» en el inicio).
+2. **La primera vez** te pide **crear un PIN** de 4 a 6 números. Solo deben saberlo los dueños.
+3. Cambia lo que necesites:
+   - **Precio:** escribe el número (acepta `3.50` o `3,50`). Vacío = «precio por confirmar».
+   - **Agotado:** el producto se ve tachado y la mesera no puede elegirlo.
+   - **Oculto:** desaparece de la pantalla de la mesera (por ejemplo, un plato de temporada).
+   - **Tamaños:** «Tiene varios tamaños» para productos como el pollo (1/8, 1/4…).
+   - **Agregar producto / categoría**, o borrarlos con el tachito.
+4. Toca **Guardar**. Las meseras ven el cambio al instante, sin recargar.
+
+Nada se guarda hasta tocar **Guardar**; **Descartar** deshace todo lo que no guardaste.
+
+**Seguridad:** el PIN se revisa en el servidor (Supabase), no en el celular, y se guarda cifrado. Después de 5 intentos fallidos se bloquea 10 minutos. El candado 🔒 de arriba permite **cambiar el PIN**.
+
+**¿Olvidaste el PIN?** Entra a Supabase → *SQL Editor* → *New query*, pega esta línea y pulsa *Run*. Luego abre `/carta` y crea uno nuevo:
+
+```sql
+update privado.seguridad set pin_hash = null, intentos_fallidos = 0, bloqueado_hasta = null where id = 1;
+```
+
+> El archivo `src/data/menu.ts` ahora es solo la carta **inicial**: se usa en modo demo y como respaldo si un celular nunca pudo descargar la carta. Los cambios del día a día se hacen en `/carta`.
+
+## 3. Otros ajustes (mesas, notas rápidas, pagos)
 
 | Quiero…                                          | Archivo               | Qué hago                                          |
 | ------------------------------------------------ | --------------------- | ------------------------------------------------- |
-| Cambiar un precio                                | `src/data/menu.ts`    | Cambio el número de `precio: 17` (sin "S/")        |
-| Poner el precio de una bebida o extra            | `src/data/menu.ts`    | Cambio `precio: null` por el número               |
-| Marcar algo como agotado                         | `src/data/menu.ts`    | Le agrego `disponible: false,`                     |
 | Cambiar el número de mesas                       | `src/data/ajustes.ts` | Cambio `numeroMesas: 10`                           |
 | Cambiar las notas rápidas ("Pecho", "Helada"…)   | `src/data/ajustes.ts` | Edito la lista `notasRapidas` de cada categoría   |
 | Cambiar cuándo un pedido se pinta de rojo        | `src/data/ajustes.ts` | Cambio `minutosAlerta: 15`                         |
 | Cambiar las formas de pago                       | `src/data/ajustes.ts` | Edito la lista `pagos`                             |
 
-⚠️ **Bebidas y extras todavía no tienen precio** (están en `null`, igual que en la carta). Se pueden anotar y enviar a cocina, pero la caja avisa que debe cobrarlos a mano. Ponles precio antes de usar la app en el local.
+⚠️ **Bebidas y extras todavía no tienen precio.** Pónselos desde `/carta` antes de usar la app en el local.
 
-## 3. Conectar Supabase (para que funcione entre celulares)
+## 4. Conectar Supabase (para que funcione entre celulares)
 
 ✅ **Ya está hecho** para Chomy's: proyecto `comandas-chomys` en la organización *Leandro Web* (plan gratis), con la tabla creada y las claves en `.env.local`. Estos pasos quedan como guía para repetirlo con otro cliente.
 
 Supabase es la base de datos en la nube que avisa a todos los celulares cuando llega o cambia un pedido. Su plan gratuito alcanza de sobra para un local.
 
 1. Entra a https://supabase.com, crea una cuenta y pulsa **New project**. Nombre: `comandas-chomys`. Región: la más cercana (por ejemplo, *South America (São Paulo)*). Guarda la contraseña que te pide.
-2. Cuando el proyecto esté listo, ve a **SQL Editor → New query**, pega **todo** el archivo `supabase/esquema.sql` y pulsa **Run**. Debe decir *Success*.
+2. Cuando el proyecto esté listo, ve a **SQL Editor → New query**, pega **todo** el archivo `supabase/esquema.sql` y pulsa **Run**. Debe decir *Success*. Repite con `supabase/carta.sql` (carta editable y PIN).
 3. Ve a **Project Settings → API Keys** y copia:
    - la **Project URL** (está en la página principal del proyecto)
    - la **Publishable key** (empieza con `sb_publishable_`)
@@ -75,7 +97,7 @@ Supabase es la base de datos en la nube que avisa a todos los celulares cuando l
 
 > La clave *publishable* está hecha para ir en páginas web; nunca pegues aquí una clave *secret* (`sb_secret_...`).
 
-## 4. Publicarla en internet (Vercel, gratis)
+## 5. Publicarla en internet (Vercel, gratis)
 
 ✅ **Ya está publicada** en https://comandas-chomys.vercel.app. Estos pasos quedan como guía para otros clientes.
 
@@ -84,7 +106,7 @@ Supabase es la base de datos en la nube que avisa a todos los celulares cuando l
 3. En **Environment Variables**, agrega las mismas dos variables del paso 3 (`NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY`).
 4. Pulsa **Deploy**. Te dará un enlace como `https://comandas-chomys.vercel.app`.
 
-## 5. Instalarla en los celulares del local
+## 6. Instalarla en los celulares del local
 
 1. En cada celular, abre el enlace en **Chrome**.
 2. Menú ⋮ → **Agregar a pantalla de inicio** (o **Instalar app**).
@@ -99,7 +121,8 @@ Supabase es la base de datos en la nube que avisa a todos los celulares cuando l
 
 ## Mejoras posibles
 
-- PIN de 4 dígitos para caja y cocina.
+- PIN también para caja y cocina.
+- Ordenar productos arrastrándolos en la pantalla Carta.
 - Impresora térmica en cocina (que cada pedido también salga impreso).
 - Notificaciones push para las meseras.
 - Imprimir la precuenta desde caja.
@@ -117,11 +140,13 @@ npm run lint    # revisar el código
 ## Archivos principales
 
 ```
-src/data/menu.ts            ← productos y precios
+src/app/carta/page.tsx      ← pantalla Carta (precios, con PIN)
+src/data/menu.ts            ← carta inicial (demo y respaldo)
 src/data/ajustes.ts         ← mesas, notas rápidas, pagos
 src/app/mesera/page.tsx     ← pantalla de la mesera
 src/app/cocina/page.tsx     ← pantalla de cocina
 src/app/caja/page.tsx       ← pantalla de caja
 src/lib/almacen/            ← dónde se guardan los pedidos (demo o Supabase)
 supabase/esquema.sql        ← tabla de pedidos para Supabase
+supabase/carta.sql          ← carta editable y PIN (seguridad en el servidor)
 ```
