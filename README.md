@@ -2,6 +2,8 @@
 
 App interna para que las meseras anoten los pedidos desde el celular y la cocina los reciba al instante.
 
+**Publicada en:** https://comandas-chomys.vercel.app (Vercel, conectada al repositorio privado `Shlhir/comandas-chomys`: cada cambio que se sube a GitHub se publica solo).
+
 | Pantalla  | Dirección  | Quién la usa   | Qué hace                                                                     |
 | --------- | ---------- | -------------- | ---------------------------------------------------------------------------- |
 | Inicio    | `/`        | Todos          | Elegir la pantalla                                                           |
@@ -74,6 +76,8 @@ Supabase es la base de datos en la nube que avisa a todos los celulares cuando l
 > La clave *publishable* está hecha para ir en páginas web; nunca pegues aquí una clave *secret* (`sb_secret_...`).
 
 ## 4. Publicarla en internet (Vercel, gratis)
+
+✅ **Ya está publicada** en https://comandas-chomys.vercel.app. Estos pasos quedan como guía para otros clientes.
 
 1. Sube esta carpeta a un repositorio en tu GitHub (por ejemplo `comandas-chomys`). El archivo `.env.local` **no** se sube (está en `.gitignore`), y así debe ser.
 2. En https://vercel.com → **Add New → Project** → elige el repositorio.
