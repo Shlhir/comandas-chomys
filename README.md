@@ -70,7 +70,7 @@ update privado.seguridad set pin_hash = null, intentos_fallidos = 0, bloqueado_h
 
 | Quiero…                                          | Archivo               | Qué hago                                          |
 | ------------------------------------------------ | --------------------- | ------------------------------------------------- |
-| Cambiar el número de mesas                       | `src/data/ajustes.ts` | Cambio `numeroMesas: 10`                           |
+| Cambiar el número de mesas                       | `src/data/ajustes.ts` | Cambio `numeroMesas: 22`                           |
 | Cambiar las notas rápidas ("Pecho", "Helada"…)   | `src/data/ajustes.ts` | Edito la lista `notasRapidas` de cada categoría   |
 | Cambiar cuándo un pedido se pinta de rojo        | `src/data/ajustes.ts` | Cambio `minutosAlerta: 15`                         |
 | Cambiar las formas de pago                       | `src/data/ajustes.ts` | Edito la lista `pagos`                             |

@@ -8,7 +8,7 @@ export const ajustes = {
   nombre: "Pollería Chomy's",
 
   /** Cuántas mesas hay. Se dibujan numeradas del 1 al número que pongas. */
-  numeroMesas: 10,
+  numeroMesas: 22,
 
   /** Muestra el botón "Para llevar" en la pantalla de la mesera. */
   paraLlevar: true,
