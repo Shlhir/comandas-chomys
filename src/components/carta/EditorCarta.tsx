@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Categoria, Producto } from "@/data/menu";
+import { vaACocina } from "@/data/menu";
 import { formatoSoles } from "@/lib/formato";
 import { Icono } from "../Icono";
 
@@ -171,6 +172,12 @@ export function EditorCarta({ base, guardando, alGuardar, alCambiarPendiente }: 
               activo={categoria.visible !== false}
               oscuro
               alCambiar={(v) => cambiar((c) => void (c[indice].visible = v))}
+            />
+            <Interruptor
+              etiqueta="Se prepara en cocina"
+              activo={vaACocina(categoria)}
+              oscuro
+              alCambiar={(v) => cambiar((c) => void (c[indice].cocina = v))}
             />
             <button
               type="button"

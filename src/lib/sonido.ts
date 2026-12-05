@@ -5,6 +5,10 @@
  */
 
 let contexto: AudioContext | null = null;
+let salida: AudioNode | null = null;
+
+/** Volumen de los timbres (0 a 1). Antes era 0.35 con onda suave; ahora suena el doble de fuerte. */
+const VOLUMEN = 0.6;
 
 function obtenerContexto(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -12,6 +16,24 @@ function obtenerContexto(): AudioContext | null {
   if (!Ctx) return null;
   contexto ??= new Ctx();
   return contexto;
+}
+
+/**
+ * Todo pasa por un "limitador" (compresor): sube el volumen sin que el
+ * parlante del celular se sature ni suene distorsionado.
+ */
+function obtenerSalida(ctx: AudioContext): AudioNode {
+  if (!salida) {
+    const limitador = ctx.createDynamicsCompressor();
+    limitador.threshold.value = -6;
+    limitador.knee.value = 6;
+    limitador.ratio.value = 12;
+    limitador.attack.value = 0.002;
+    limitador.release.value = 0.15;
+    limitador.connect(ctx.destination);
+    salida = limitador;
+  }
+  return salida;
 }
 
 /** Llamar dentro de un toque/clic para que el navegador permita sonar luego. */
@@ -27,19 +49,21 @@ export async function desbloquearSonido(): Promise<boolean> {
   }
 }
 
-function tocarNotas(notas: { f: number; t: number; d: number }[], volumen = 0.35) {
+function tocarNotas(notas: { f: number; t: number; d: number }[], volumen = VOLUMEN) {
   const ctx = obtenerContexto();
   if (!ctx || ctx.state !== "running") return;
   const inicio = ctx.currentTime + 0.02;
+  const destino = obtenerSalida(ctx);
   for (const n of notas) {
     const osc = ctx.createOscillator();
     const gan = ctx.createGain();
-    osc.type = "triangle";
+    // Onda "cuadrada": suena más metálica y se escucha mejor con el ruido del local.
+    osc.type = "square";
     osc.frequency.value = n.f;
     gan.gain.setValueAtTime(0.0001, inicio + n.t);
     gan.gain.exponentialRampToValueAtTime(volumen, inicio + n.t + 0.015);
     gan.gain.exponentialRampToValueAtTime(0.0001, inicio + n.t + n.d);
-    osc.connect(gan).connect(ctx.destination);
+    osc.connect(gan).connect(destino);
     osc.start(inicio + n.t);
     osc.stop(inicio + n.t + n.d + 0.05);
   }

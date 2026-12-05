@@ -51,3 +51,13 @@ export function inicioDeHoy(ahora = Date.now()): string {
 export function cuentaAbierta(p: Pedido): boolean {
   return !p.pagado && p.estado !== "anulado";
 }
+
+/** "Llevar · Juan" → pedido para llevar. */
+export function esParaLlevar(mesa: string): boolean {
+  return mesa.startsWith("Llevar");
+}
+
+/** Pedido que nunca pasó por cocina (solo bebidas de una mesa). */
+export function esSoloBebidas(p: Pedido): boolean {
+  return p.lineas.length > 0 && p.lineas.every((l) => l.cocina === false);
+}

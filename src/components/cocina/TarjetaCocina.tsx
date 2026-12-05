@@ -1,6 +1,6 @@
 import { ajustes } from "@/data/ajustes";
 import { hora, minutosDesde } from "@/lib/formato";
-import type { Estado, Pedido } from "@/lib/tipos";
+import type { Estado, Linea, Pedido } from "@/lib/tipos";
 import { Icono } from "../Icono";
 
 type Props = { pedido: Pedido; ahora: number; alMover: (estado: Estado) => void };
@@ -20,6 +20,9 @@ export function TarjetaCocina({ pedido: p, ahora, alMover }: Props) {
   const accion = siguiente[p.estado];
   const volver = anterior[p.estado];
   const compacta = p.estado === "listo";
+  // Para llevar, las bebidas llegan aparte: no se preparan, solo se empacan.
+  const aPreparar = p.lineas.filter((l) => l.cocina !== false);
+  const aEmpacar = p.lineas.filter((l) => l.cocina === false);
 
   return (
     <article
@@ -43,19 +46,15 @@ export function TarjetaCocina({ pedido: p, ahora, alMover }: Props) {
 
       {!compacta && (
         <div className="px-4 pt-3 pb-1">
-          <ul className="space-y-2">
-            {p.lineas.map((l, i) => (
-              <li key={i} className="flex gap-3">
-                <span className="cifras letrero w-10 shrink-0 text-right text-2xl leading-tight text-madera">{l.cantidad}×</span>
-                <span className="min-w-0">
-                  <span className="block text-xl leading-tight font-semibold">{l.nombre}</span>
-                  {l.nota && (
-                    <span className="mt-1 inline-block rounded-lg bg-pollito px-2 py-0.5 text-base font-semibold">{l.nota}</span>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
+          {aPreparar.length > 0 && <ListaLineas lineas={aPreparar} />}
+          {aEmpacar.length > 0 && (
+            <div className={`rounded-2xl border-2 border-dashed border-madera/40 bg-maiz px-3 py-2 ${aPreparar.length ? "mt-3" : ""}`}>
+              <p className="mb-1.5 flex items-center gap-1.5 text-sm font-bold tracking-wide text-madera uppercase">
+                <Icono nombre="bolsa" className="size-4" /> Bebidas para empacar
+              </p>
+              <ListaLineas lineas={aEmpacar} chica />
+            </div>
+          )}
           {p.nota && (
             <p className="mt-3 flex gap-2 rounded-xl bg-brasa-clara px-3 py-2 font-semibold text-brasa">
               <Icono nombre="nota" className="mt-0.5 size-5 shrink-0" />
@@ -103,5 +102,23 @@ export function TarjetaCocina({ pedido: p, ahora, alMover }: Props) {
         </div>
       )}
     </article>
+  );
+}
+
+function ListaLineas({ lineas, chica = false }: { lineas: Linea[]; chica?: boolean }) {
+  return (
+    <ul className="space-y-2">
+      {lineas.map((l, i) => (
+        <li key={i} className="flex gap-3">
+          <span className={`cifras letrero w-10 shrink-0 text-right leading-tight text-madera ${chica ? "text-xl" : "text-2xl"}`}>
+            {l.cantidad}×
+          </span>
+          <span className="min-w-0">
+            <span className={`block leading-tight font-semibold ${chica ? "text-lg" : "text-xl"}`}>{l.nombre}</span>
+            {l.nota && <span className="mt-1 inline-block rounded-lg bg-pollito px-2 py-0.5 text-base font-semibold">{l.nota}</span>}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -15,6 +15,10 @@
  * - precio: número en soles. `null` = "precio por confirmar" (la caja te avisa).
  * - disponible: false → el botón aparece tachado como "Agotado".
  * - visible: false     → no aparece en la pantalla de la mesera.
+ * - cocina: false (en una categoría) → sus productos NO llegan a cocina en
+ *   pedidos de mesa: solo se suman a la cuenta. En pedidos para llevar sí
+ *   llegan, marcados como "para empacar". Si no se indica, todas las
+ *   categorías van a cocina menos "bebidas".
  */
 
 export type Precio = number | null;
@@ -40,8 +44,15 @@ export type Categoria = {
   id: string;
   nombre: string;
   visible?: boolean;
+  /** ¿Se prepara en cocina? Ver `vaACocina`. */
+  cocina?: boolean;
   productos: Producto[];
 };
+
+/** ¿Los productos de esta categoría se preparan en cocina? (Bebidas: no, salvo que se cambie en /carta). */
+export function vaACocina(c: Categoria): boolean {
+  return c.cocina ?? c.id !== "bebidas";
+}
 
 export const menu: Categoria[] = [
   {
@@ -88,6 +99,7 @@ export const menu: Categoria[] = [
   {
     id: "bebidas",
     nombre: "Bebidas",
+    cocina: false,
     productos: [
       {
         id: "inca-kola",
@@ -141,6 +153,8 @@ export type Opcion = {
   detalle?: string;
   precio: Precio;
   disponible: boolean;
+  /** false = no se prepara en cocina (bebidas). */
+  cocina: boolean;
 };
 
 /** Convierte el menú en botones listos para tocar, agrupados por categoría. */
@@ -160,6 +174,7 @@ export function opcionesPorCategoria(carta: Categoria[] = menu): { id: string; n
                 nombre: v.nombre,
                 precio: v.precio,
                 disponible: p.disponible !== false && v.disponible !== false,
+                cocina: vaACocina(c),
               }))
             : [
                 {
@@ -169,6 +184,7 @@ export function opcionesPorCategoria(carta: Categoria[] = menu): { id: string; n
                   detalle: p.incluye?.join(" · "),
                   precio: p.precio ?? null,
                   disponible: p.disponible !== false,
+                  cocina: vaACocina(c),
                 },
               ]
         ),

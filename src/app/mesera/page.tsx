@@ -104,16 +104,41 @@ export default function PantallaMesera() {
           carta={carta}
           pedidos={pedidos}
           alVolver={() => setMesaActiva(null)}
-          alEnviar={async (lineas, nota) => {
-            try {
-              await crear({ mesa: mesaActiva, mesera: nombre ?? "", lineas, nota });
-              avisar(`Pedido de ${mesaActiva} enviado a cocina`);
-              setMesaActiva(null);
-              return true;
-            } catch {
-              avisar("No se pudo enviar. Revisa la conexión e inténtalo otra vez.", "error", 6000);
-              return false;
+          alEnviar={async ({ cocina, directas, nota }) => {
+            const mesera = nombre ?? "";
+            // 1) Lo de cocina (suena el timbre en cocina).
+            if (cocina.length) {
+              try {
+                await crear({ mesa: mesaActiva, mesera, lineas: cocina, nota });
+              } catch {
+                avisar("No se pudo enviar. Revisa la conexión e inténtalo otra vez.", "error", 6000);
+                return "error";
+              }
             }
+            // 2) Bebidas de mesa: se guardan ya entregadas, solo suman a la cuenta.
+            if (directas.length) {
+              try {
+                await crear({ mesa: mesaActiva, mesera, lineas: directas, nota: cocina.length ? "" : nota, estado: "entregado" });
+              } catch {
+                avisar(
+                  cocina.length
+                    ? "La comida llegó a cocina, pero las bebidas no se guardaron. Toca enviar otra vez."
+                    : "No se pudo guardar. Revisa la conexión e inténtalo otra vez.",
+                  "error",
+                  7000
+                );
+                return cocina.length ? "parcial" : "error";
+              }
+            }
+            avisar(
+              !cocina.length
+                ? `Bebidas sumadas a la cuenta de ${mesaActiva}`
+                : directas.length
+                  ? `Pedido de ${mesaActiva} enviado a cocina. Bebidas sumadas a la cuenta`
+                  : `Pedido de ${mesaActiva} enviado a cocina`
+            );
+            setMesaActiva(null);
+            return "ok";
           }}
           alAnular={async (id) => {
             try {
