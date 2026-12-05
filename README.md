@@ -78,6 +78,23 @@ update privado.seguridad set pin_hash = null, intentos_fallidos = 0, bloqueado_h
 
 **Privacidad:** teléfono, dirección y foto del Yape se borran solos a los 30 días (lo hace la caja al abrirse; cambia `diasDatosDelivery` en `src/data/ajustes.ts`). La foto es un registro: confirma en el Yape del local que el pago llegó.
 
+## 2c. Avisos con la app cerrada (notificaciones)
+
+Cada celular toca una vez **Activar avisos** (arriba, en Cocina, Mesera o Delivery) y acepta el permiso. Desde ahí le llega una notificación aunque la app esté cerrada o el celular bloqueado:
+
+| Pasa esto | Le llega a |
+| --- | --- |
+| Entra un pedido nuevo | Cocina |
+| Un pedido de mesa está **¡Listo!** | La mesera que lo anotó (si no puso nombre, a todas) |
+| Un delivery está **¡Listo!** | Los repartidores |
+
+- **Android:** funciona en Chrome, instalada o no (mejor instalada).
+- **iPhone:** solo funciona si la app está **instalada en la pantalla de inicio** (Safari → Compartir → *Agregar a inicio*) y el iPhone tiene iOS 16.4 o más. El botón lo explica.
+- Si alguien tocó «Bloquear» por error, hay que permitir las notificaciones desde los ajustes del navegador (el botón dice cómo).
+- Con la app abierta en esa pantalla no llega notificación (ya suena el timbre normal).
+
+**Cómo está armado (para otro cliente):** ejecuta `supabase/notificaciones.sql` en el SQL Editor y publica la función `supabase/functions/avisar` (Edge Functions → *Deploy a new function* → *Via editor*, nombre `avisar`, pega `index.ts`, y en *Settings* apaga **Verify JWT**). Las claves se crean solas; no hay que copiar ninguna. En el SQL cambia la dirección `https://<tu-proyecto>.supabase.co/functions/v1/avisar` por la del proyecto nuevo.
+
 ## 3. Otros ajustes (mesas, notas rápidas, pagos)
 
 | Quiero…                                          | Archivo               | Qué hago                                          |
@@ -127,7 +144,7 @@ Supabase es la base de datos en la nube que avisa a todos los celulares cuando l
 
 ## Limitaciones de esta versión (para que las conozcas)
 
-- **El aviso de "listo" suena solo si la app está abierta** en el celular de la mesera. Si el celular está bloqueado o la app cerrada, no suena. Para eso harían falta notificaciones push, que pueden ser la siguiente mejora.
+- **Avisos con la app cerrada:** solo en los celulares que tocaron «Activar avisos». En iPhone exige instalar la app en inicio. Los ahorradores de batería agresivos de algunos Android pueden retrasarlos.
 - **Sin contraseña**, como elegimos: cualquiera que tenga el enlace puede abrir las pantallas. No compartas el enlace fuera del equipo. La base de datos **no permite borrar** pedidos, solo anularlos, así que siempre queda el historial.
 - **Si se va el internet**, aparece "Sin señal" en rojo. Al volver la conexión, la app se pone al día sola. Mientras tanto, los pedidos nuevos no se pueden enviar: la mesera ve un aviso de error y no pierde lo que había anotado.
 
@@ -136,7 +153,6 @@ Supabase es la base de datos en la nube que avisa a todos los celulares cuando l
 - PIN también para caja y cocina.
 - Ordenar productos arrastrándolos en la pantalla Carta.
 - Impresora térmica en cocina (que cada pedido también salga impreso).
-- Notificaciones push para las meseras.
 - Imprimir la precuenta desde caja.
 - Reporte semanal o mensual de ventas.
 
