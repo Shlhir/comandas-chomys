@@ -96,8 +96,9 @@ Cada celular toca una vez **Activar avisos** (arriba, en Cocina, Mesera o Delive
 - **iPhone:** solo funciona si la app está **instalada en la pantalla de inicio** (Safari → Compartir → *Agregar a inicio*) y el iPhone tiene iOS 16.4 o más. El botón lo explica.
 - Si alguien tocó «Bloquear» por error, hay que permitir las notificaciones desde los ajustes del navegador (el botón dice cómo).
 - Con la app abierta en esa pantalla no llega notificación (ya suena el timbre normal).
+- **¿Vas a hacer pruebas?** En `/carta` (con el PIN) toca **Pausar 3 horas**: ningún celular recibe notificaciones y arriba aparece «Avisos en pausa». Se activan solos al terminar las 3 horas, o antes con **Activar ahora**. Ojo: quien tenga la app *abierta* en Cocina igual verá y oirá los pedidos de prueba.
 
-**Cómo está armado (para otro cliente):** ejecuta `supabase/notificaciones.sql` en el SQL Editor y publica la función `supabase/functions/avisar` (Edge Functions → *Deploy a new function* → *Via editor*, nombre `avisar`, pega `index.ts`, y en *Settings* apaga **Verify JWT**). Las claves se crean solas; no hay que copiar ninguna. En el SQL cambia la dirección `https://<tu-proyecto>.supabase.co/functions/v1/avisar` por la del proyecto nuevo.
+**Cómo está armado (para otro cliente):** ejecuta `supabase/notificaciones.sql` y luego `supabase/pausar-avisos.sql` en el SQL Editor y publica la función `supabase/functions/avisar` (Edge Functions → *Deploy a new function* → *Via editor*, nombre `avisar`, pega `index.ts`, y en *Settings* apaga **Verify JWT**). Las claves se crean solas; no hay que copiar ninguna. En el SQL cambia la dirección `https://<tu-proyecto>.supabase.co/functions/v1/avisar` por la del proyecto nuevo.
 
 ## 3. Otros ajustes (mesas, notas rápidas, pagos)
 

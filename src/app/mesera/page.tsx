@@ -43,7 +43,7 @@ export default function PantallaMesera() {
   /** true = la mesa activa es un "para llevar" o delivery recién abierto: su número aún no está guardado. */
   const [numeroProvisional, setNumeroProvisional] = useState(false);
   const { avisos, avisar } = useAvisos();
-  const { categorias: carta, zonas } = useCarta();
+  const { categorias: carta, zonas, pausaHasta } = useCarta();
 
   const { pedidos, conexion, modo, crear, actualizar } = usePedidos((nuevo, anterior) => {
     // Los deliverys listos los avisa la pantalla del repartidor, no la de la mesera.
@@ -189,6 +189,7 @@ export default function PantallaMesera() {
         conexion={conexion}
         modo={modo}
         abajo={barraListos}
+        pausaHasta={pausaHasta}
       >
         <button
           type="button"

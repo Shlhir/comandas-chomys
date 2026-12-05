@@ -118,6 +118,8 @@ grant execute on function public.guardar_vapid(text, text) to service_role;
 revoke all on function public.clave_avisos() from public;
 grant execute on function public.clave_avisos() to anon;
 
+-- (Si ya ejecutaste pausar-avisos.sql, vuelve a ejecutarlo después de este
+-- archivo: esa versión del disparador respeta «Pausar avisos».)
 -- Llama a la función `avisar` cuando hay algo que avisar. Es asíncrono: si el
 -- aviso falla, el pedido igual se guarda.
 create or replace function privado.avisar_cambio()

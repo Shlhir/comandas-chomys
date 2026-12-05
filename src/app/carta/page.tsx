@@ -12,6 +12,14 @@ import { TecladoPin } from "@/components/carta/TecladoPin";
 import type { Categoria } from "@/data/menu";
 import { modoAlmacen } from "@/lib/almacen";
 import { mensajePin, obtenerCarta, useCarta, type Zona } from "@/lib/carta";
+import { enPausa } from "@/components/FranjaPausa";
+import { hora } from "@/lib/formato";
+import { useAhora } from "@/lib/usePedidos";
+
+/** La hora (ISO) dentro de tantos minutos. */
+function dentroDe(minutos: number): string {
+  return new Date(Date.now() + minutos * 60_000).toISOString();
+}
 
 type Fase = "revisando" | "sin-conexion" | "crear" | "confirmar" | "entrar" | "editar";
 
@@ -23,7 +31,12 @@ export default function PantallaCarta() {
   const [cambiandoPin, setCambiandoPin] = useState(false);
   const pendiente = useRef(false);
   const { avisos, avisar } = useAvisos();
-  const { categorias, zonas, origen } = useCarta();
+  const { categorias, zonas, pausaHasta: pausaServidor, origen } = useCarta();
+  // Lo que este celular acaba de cambiar, hasta que llegue la versión del servidor.
+  const [pausaPropia, setPausaPropia] = useState<{ hasta: string | null; base: string | null } | null>(null);
+  const pausaHasta = pausaPropia && pausaPropia.base === pausaServidor ? pausaPropia.hasta : pausaServidor;
+  const ahora = useAhora(20_000);
+  const pausado = enPausa(pausaHasta, ahora);
   const [seccion, setSeccion] = useState<"productos" | "zonas">("productos");
 
   const revisar = useCallback(async () => {
@@ -66,6 +79,14 @@ export default function PantallaCarta() {
     resultado(r, "Zonas guardadas");
   }
 
+  async function pausar(minutos: number) {
+    setGuardando(true);
+    const r = await obtenerCarta().pausarAvisos(pin, minutos);
+    setGuardando(false);
+    if (r === "ok") setPausaPropia({ hasta: minutos ? dentroDe(minutos) : null, base: pausaServidor });
+    resultado(r, minutos ? "Avisos en pausa por 3 horas" : "Avisos activados otra vez");
+  }
+
   function resultado(r: string, textoOk: string) {
     if (r === "ok") {
       avisar(textoOk, "listo", 4500);
@@ -88,6 +109,7 @@ export default function PantallaCarta() {
         subtitulo={editando ? "Precios y productos" : "Solo administradores"}
         conexion={origen === "servidor" || modoAlmacen === "demo" ? "conectado" : "conectando"}
         modo={modoAlmacen}
+        pausaHasta={pausaHasta}
       >
         {editando && (
           <>
@@ -184,6 +206,28 @@ export default function PantallaCarta() {
             return mensajePin(r);
           }}
         />
+      )}
+
+      {editando && (
+        <section aria-label="Notificaciones" className="mx-auto mt-4 max-w-3xl px-3 sm:px-5">
+          <div className={`flex flex-wrap items-center gap-3 rounded-2xl p-3 ${pausado ? "bg-brasa-clara" : "bg-papel"}`}>
+            <Icono nombre={pausado ? "silencio" : "campana"} className={`size-6 shrink-0 ${pausado ? "text-brasa" : "text-madera"}`} />
+            <p className="min-w-0 flex-1 text-sm">
+              <strong className="block">{pausado ? `Avisos en pausa hasta las ${hora(pausaHasta!)}` : "Avisos activados"}</strong>
+              {pausado
+                ? "Ningún celular recibe notificaciones. Se activan solos a esa hora."
+                : "¿Vas a hacer pruebas? Pausa los avisos para no molestar a nadie."}
+            </p>
+            <button
+              type="button"
+              disabled={guardando}
+              onClick={() => pausar(pausado ? 0 : 180)}
+              className={`boton min-h-11 px-4 text-sm ${pausado ? "bg-hoja text-white" : "bg-tierra text-maiz"}`}
+            >
+              {pausado ? "Activar ahora" : "Pausar 3 horas"}
+            </button>
+          </div>
+        </section>
       )}
 
       {editando && ajustes.delivery && (

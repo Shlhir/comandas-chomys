@@ -3,7 +3,13 @@ import type { Categoria } from "@/data/menu";
 /** Una zona de delivery con su costo de envío (se editan en /carta). */
 export type Zona = { id: string; nombre: string; precio: number };
 
-export type CartaGuardada = { categorias: Categoria[]; zonas?: Zona[]; actualizado_en: string };
+export type CartaGuardada = {
+  categorias: Categoria[];
+  zonas?: Zona[];
+  /** Hasta cuándo están en pausa las notificaciones (null = activas). */
+  avisos_pausados_hasta?: string | null;
+  actualizado_en: string;
+};
 
 /**
  * Respuestas del servidor al usar el PIN:
@@ -26,6 +32,8 @@ export interface AlmacenCarta {
   cambiarPin(actual: string, nuevo: string): Promise<ResultadoPin>;
   guardar(pin: string, categorias: Categoria[]): Promise<ResultadoPin>;
   guardarZonas(pin: string, zonas: Zona[]): Promise<ResultadoPin>;
+  /** Pausa las notificaciones de todos los celulares (0 minutos = reactivar). */
+  pausarAvisos(pin: string, minutos: number): Promise<ResultadoPin>;
 }
 
 /** Convierte la respuesta del servidor en un mensaje para la pantalla. */
