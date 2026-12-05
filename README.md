@@ -10,6 +10,7 @@ App interna para que las meseras anoten los pedidos desde el celular y la cocina
 | Mesera    | `/mesera`  | Meseras        | Elegir mesa → tocar productos → notas → **Enviar a cocina**. Le suena cuando su pedido está listo |
 | Cocina    | `/cocina`  | Cocinero       | Ve los pedidos nuevos con timbre, los pasa a **Preparando** y **¡Listo!**    |
 | Caja      | `/caja`    | Caja / dueños  | Cuentas abiertas por mesa, cobro (Efectivo, Yape, etc.) y **ventas del día** |
+| Delivery  | `/delivery`| Repartidores   | Aviso cuando un delivery está listo, **Lo llevo yo**, mapa, llamar/WhatsApp, cobro con vuelto y **foto del Yape** |
 | Carta     | `/carta`   | Dueños (con PIN) | Cambiar precios, marcar agotados, agregar o quitar productos. Llega al instante a las meseras |
 
 ---
@@ -67,6 +68,16 @@ update privado.seguridad set pin_hash = null, intentos_fallidos = 0, bloqueado_h
 
 > El archivo `src/data/menu.ts` ahora es solo la carta **inicial**: se usa en modo demo y como respaldo si un celular nunca pudo descargar la carta. Los cambios del día a día se hacen en `/carta`.
 
+## 2b. Delivery
+
+1. **Anotar:** en `/mesera` toca **Nuevo delivery**, llena cliente, teléfono, dirección, zona y cómo paga, y luego elige los productos. El costo de envío de la zona se suma solo.
+2. **Cocina** lo ve con la etiqueta **DELIVERY** y las bebidas en «para empacar». Cuando lo marca **¡Listo!**, suena en `/delivery`.
+3. **Repartidor:** abre `/delivery` en su celular, escribe su nombre una vez y toca **Empezar turno**. Toca **Lo llevo yo**, usa **Mapa / Llamar / WhatsApp**, cobra (ve el vuelto si es efectivo), toma la **foto del Yape** si corresponde y toca **Entregado**.
+4. **Caja → Delivery:** cuadre por repartidor (efectivo por entregar, Yape, envíos). **Recibir efectivo** o **Cobrar** cierra la cuenta.
+5. **Zonas y precios de envío:** `/carta` → **Zonas de delivery** (con el PIN).
+
+**Privacidad:** teléfono, dirección y foto del Yape se borran solos a los 30 días (lo hace la caja al abrirse; cambia `diasDatosDelivery` en `src/data/ajustes.ts`). La foto es un registro: confirma en el Yape del local que el pago llegó.
+
 ## 3. Otros ajustes (mesas, notas rápidas, pagos)
 
 | Quiero…                                          | Archivo               | Qué hago                                          |
@@ -85,7 +96,7 @@ update privado.seguridad set pin_hash = null, intentos_fallidos = 0, bloqueado_h
 Supabase es la base de datos en la nube que avisa a todos los celulares cuando llega o cambia un pedido. Su plan gratuito alcanza de sobra para un local.
 
 1. Entra a https://supabase.com, crea una cuenta y pulsa **New project**. Nombre: `comandas-chomys`. Región: la más cercana (por ejemplo, *South America (São Paulo)*). Guarda la contraseña que te pide.
-2. Cuando el proyecto esté listo, ve a **SQL Editor → New query**, pega **todo** el archivo `supabase/esquema.sql` y pulsa **Run**. Debe decir *Success*. Repite con `supabase/carta.sql` (carta editable y PIN). Si la base de datos se creó antes de diciembre de 2026, ejecuta también `supabase/bebidas.sql` (permite guardar bebidas sin pasar por cocina).
+2. Cuando el proyecto esté listo, ve a **SQL Editor → New query**, pega **todo** el archivo `supabase/esquema.sql` y pulsa **Run**. Debe decir *Success*. Repite con `supabase/carta.sql` (carta editable y PIN). Si la base de datos se creó antes de diciembre de 2026, ejecuta también `supabase/bebidas.sql` (permite guardar bebidas sin pasar por cocina) y `supabase/delivery.sql` (área de delivery).
 3. Ve a **Project Settings → API Keys** y copia:
    - la **Project URL** (está en la página principal del proyecto)
    - la **Publishable key** (empieza con `sb_publishable_`)
@@ -151,4 +162,5 @@ src/lib/almacen/            ← dónde se guardan los pedidos (demo o Supabase)
 supabase/esquema.sql        ← tabla de pedidos para Supabase
 supabase/carta.sql          ← carta editable y PIN (seguridad en el servidor)
 supabase/bebidas.sql        ← actualización: bebidas de mesa que no pasan por cocina
+supabase/delivery.sql       ← actualización: delivery, zonas y fotos del Yape
 ```

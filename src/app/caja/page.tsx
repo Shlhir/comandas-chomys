@@ -1,16 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Avisos, useAvisos } from "@/components/Avisos";
 import { Cabecera } from "@/components/Cabecera";
 import { Icono } from "@/components/Icono";
 import { CobrarMesa } from "@/components/caja/CobrarMesa";
 import { VentasDelDia } from "@/components/caja/VentasDelDia";
+import { CuadreDelivery } from "@/components/caja/CuadreDelivery";
+import { ajustes } from "@/data/ajustes";
+import { obtenerAlmacen } from "@/lib/almacen";
 import { cuentaAbierta, formatoSoles, hora, totalPedidos } from "@/lib/formato";
 import type { Pedido } from "@/lib/tipos";
 import { usePedidos } from "@/lib/usePedidos";
 
-type Vista = "cuentas" | "ventas";
+type Vista = "cuentas" | "delivery" | "ventas";
 
 export default function PantallaCaja() {
   const [vista, setVista] = useState<Vista>("cuentas");
@@ -28,6 +31,16 @@ export default function PantallaCaja() {
       .sort((a, b) => a.pedidos[0].numero - b.pedidos[0].numero);
   }, [pedidos]);
 
+  // Una vez al abrir caja: borra teléfono, dirección y foto de los deliverys viejos.
+  useEffect(() => {
+    if (!ajustes.delivery) return;
+    obtenerAlmacen()
+      .limpiarDeliveryAntiguo(ajustes.diasDatosDelivery)
+      .catch(() => {
+        // Sin conexión: se intentará la próxima vez que se abra caja.
+      });
+  }, []);
+
   const cuentaActiva = cuentas.find((c) => c.mesa === mesaAbierta);
   const porCobrar = cuentas.reduce((s, c) => s + c.total, 0);
 
@@ -37,11 +50,16 @@ export default function PantallaCaja() {
       <Avisos avisos={avisos} />
 
       <main className="mx-auto max-w-5xl px-3 pt-4 sm:px-5">
-        <div role="tablist" aria-label="Vista de caja" className="grid grid-cols-2 gap-1 rounded-2xl bg-papel p-1 shadow-sm">
+        <div
+          role="tablist"
+          aria-label="Vista de caja"
+          className={`grid gap-1 rounded-2xl bg-papel p-1 shadow-sm ${ajustes.delivery ? "grid-cols-3" : "grid-cols-2"}`}
+        >
           {(
             [
-              ["cuentas", `Cuentas abiertas (${cuentas.length})`, "mesa"],
-              ["ventas", "Ventas de hoy", "grafico"],
+              ["cuentas", `Cuentas (${cuentas.length})`, "mesa"],
+              ...(ajustes.delivery ? ([["delivery", "Delivery", "moto"]] as const) : []),
+              ["ventas", ajustes.delivery ? "Ventas" : "Ventas de hoy", "grafico"],
             ] as const
           ).map(([id, texto, icono]) => (
             <button
@@ -70,6 +88,8 @@ export default function PantallaCaja() {
             <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {cuentas.map((c) => {
                 const enCocina = c.pedidos.filter((p) => p.estado === "pendiente" || p.estado === "preparando").length;
+                const d = c.pedidos.find((p) => p.delivery)?.delivery;
+                const enCamino = c.pedidos.some((p) => p.estado === "en_camino");
                 const meseras = [...new Set(c.pedidos.map((p) => p.mesera).filter(Boolean))].join(", ");
                 return (
                   <li key={c.mesa}>
@@ -88,6 +108,15 @@ export default function PantallaCaja() {
                       </span>
                       <span className="mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
                         {enCocina > 0 && <span className="rounded-full bg-pollito px-2 py-0.5">{enCocina} en cocina</span>}
+                        {enCamino && (
+                          <span className="rounded-full bg-tierra px-2 py-0.5 text-maiz">En camino{d?.repartidor && ` · ${d.repartidor}`}</span>
+                        )}
+                        {d && (
+                          <span className="rounded-full bg-maiz px-2 py-0.5">
+                            {d.pago === "efectivo" ? "Efectivo" : d.pago === "yape" ? "Yape al recibir" : "Ya pagó Yape"}
+                            {d.foto && " · con foto"}
+                          </span>
+                        )}
                         {c.sinPrecio > 0 && (
                           <span className="rounded-full bg-brasa-clara px-2 py-0.5 text-brasa">{c.sinPrecio} sin precio</span>
                         )}
@@ -98,6 +127,8 @@ export default function PantallaCaja() {
               })}
             </ul>
           )
+        ) : vista === "delivery" ? (
+          <CuadreDelivery pedidos={pedidos} alAbrir={setMesaAbierta} />
         ) : (
           <VentasDelDia pedidos={pedidos} />
         )}

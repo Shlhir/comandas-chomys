@@ -13,6 +13,18 @@ export const ajustes = {
   /** Muestra el botón "Para llevar" en la pantalla de la mesera. */
   paraLlevar: true,
 
+  /** Muestra el botón "Nuevo delivery" en la pantalla de la mesera. */
+  delivery: true,
+
+  /**
+   * Se agrega a la dirección al abrir Google Maps desde la pantalla del
+   * repartidor, para que busque en el lugar correcto.
+   */
+  ciudadDelivery: "Chontabamba, Oxapampa, Pasco",
+
+  /** Días que se guardan teléfono, dirección y foto del Yape de un delivery. */
+  diasDatosDelivery: 30,
+
   /**
    * Notas rápidas: botones que la mesera toca para agregar una nota a un
    * producto sin escribir. Van por categoría del menú (el `id` de menu.ts).

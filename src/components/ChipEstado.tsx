@@ -4,6 +4,7 @@ const textos: Record<Estado, string> = {
   pendiente: "En espera",
   preparando: "Preparando",
   listo: "Listo",
+  en_camino: "En camino",
   entregado: "Entregado",
   anulado: "Anulado",
 };
@@ -12,6 +13,7 @@ const colores: Record<Estado, string> = {
   pendiente: "bg-pollito text-tierra",
   preparando: "bg-madera text-maiz",
   listo: "bg-hoja text-white",
+  en_camino: "bg-tierra text-maiz",
   entregado: "bg-hoja-clara text-hoja",
   anulado: "bg-brasa-clara text-brasa line-through",
 };

@@ -2,17 +2,26 @@
 
 import { useState } from "react";
 import { ajustes } from "@/data/ajustes";
-import { cuentaAbierta, formatoSoles, totalPedidos } from "@/lib/formato";
-import type { Pedido } from "@/lib/tipos";
+import type { Zona } from "@/lib/carta";
+import { cuentaAbierta, esDelivery, formatoSoles, PREFIJO_DELIVERY, totalPedidos } from "@/lib/formato";
+import type { Delivery, Pedido } from "@/lib/tipos";
+import { FormularioDelivery } from "../delivery/FormularioDelivery";
 import { Icono } from "../Icono";
 import { Modal } from "../Modal";
 
-type Props = { pedidos: Pedido[]; miNombre: string; alElegir: (mesa: string) => void };
+type Props = {
+  pedidos: Pedido[];
+  miNombre: string;
+  zonas: Zona[];
+  /** `delivery` solo llega al crear un delivery nuevo. */
+  alElegir: (mesa: string, delivery?: Delivery) => void;
+};
 
-type Situacion = "libre" | "ocupada" | "cocina" | "listo";
+type Situacion = "libre" | "ocupada" | "cocina" | "listo" | "camino";
 
 function situacionDe(abiertos: Pedido[]): Situacion {
   if (abiertos.some((p) => p.estado === "listo")) return "listo";
+  if (abiertos.some((p) => p.estado === "en_camino")) return "camino";
   if (abiertos.some((p) => p.estado === "pendiente" || p.estado === "preparando")) return "cocina";
   if (abiertos.length) return "ocupada";
   return "libre";
@@ -23,6 +32,7 @@ const estilos: Record<Situacion, string> = {
   ocupada: "bg-pollito-claro border-madera/40 text-tierra",
   cocina: "bg-pollito border-madera text-tierra",
   listo: "bg-hoja border-hoja text-white animate-latido",
+  camino: "bg-papel border-tierra text-tierra",
 };
 
 const etiquetas: Record<Situacion, string> = {
@@ -30,14 +40,17 @@ const etiquetas: Record<Situacion, string> = {
   ocupada: "Atendida",
   cocina: "En cocina",
   listo: "¡Listo!",
+  camino: "En camino",
 };
 
-export function Mesas({ pedidos, miNombre, alElegir }: Props) {
+export function Mesas({ pedidos, miNombre, zonas, alElegir }: Props) {
   const [pidiendoLlevar, setPidiendoLlevar] = useState(false);
+  const [pidiendoDelivery, setPidiendoDelivery] = useState(false);
   const abiertos = pedidos.filter(cuentaAbierta);
 
   const mesas = Array.from({ length: ajustes.numeroMesas }, (_, i) => `Mesa ${i + 1}`);
   const llevar = [...new Set(abiertos.filter((p) => p.mesa.startsWith("Llevar")).map((p) => p.mesa))];
+  const deliverys = [...new Set(abiertos.filter((p) => esDelivery(p.mesa)).map((p) => p.mesa))];
 
   const tarjeta = (mesa: string, grande?: string) => {
     const deMesa = abiertos.filter((p) => p.mesa === mesa);
@@ -63,6 +76,7 @@ export function Mesas({ pedidos, miNombre, alElegir }: Props) {
         <span className="mt-1 flex items-center gap-0.5 text-[10px] font-semibold uppercase opacity-80 sm:gap-1 sm:text-xs sm:tracking-wide">
           {situacion === "cocina" && <Icono nombre="olla" className="size-3.5" />}
           {situacion === "listo" && <Icono nombre="campana" className="size-3.5" />}
+          {situacion === "camino" && <Icono nombre="moto" className="size-3.5" />}
           {etiquetas[situacion]}
         </span>
         {situacion !== "libre" && total > 0 && <span className="cifras mt-0.5 text-[11px] font-semibold sm:text-sm">{formatoSoles(total)}</span>}
@@ -92,6 +106,37 @@ export function Mesas({ pedidos, miNombre, alElegir }: Props) {
             </button>
           </div>
         </>
+      )}
+
+      {ajustes.delivery && (
+        <>
+          <h2 className="letrero mt-7 mb-3 text-2xl text-madera-oscura">Delivery</h2>
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 sm:gap-3 lg:grid-cols-8">
+            {deliverys.map((m) => tarjeta(m, m.replace(PREFIJO_DELIVERY, "")))}
+            <button
+              type="button"
+              onClick={() => setPidiendoDelivery(true)}
+              className="flex aspect-square flex-col items-center justify-center rounded-2xl border-2 border-dashed border-madera/50 text-center text-madera transition hover:bg-papel active:scale-95 sm:rounded-3xl"
+            >
+              <Icono nombre="moto" className="size-7 sm:size-9" />
+              <span className="mt-1 text-[11px] leading-tight font-semibold sm:text-sm">Nuevo delivery</span>
+            </button>
+          </div>
+        </>
+      )}
+
+      {pidiendoDelivery && (
+        <FormularioDelivery
+          zonas={zonas}
+          alCerrar={() => setPidiendoDelivery(false)}
+          alContinuar={(d) => {
+            setPidiendoDelivery(false);
+            // Si ya hay otro delivery abierto con el mismo nombre, se numera.
+            let mesa = `${PREFIJO_DELIVERY}${d.cliente}`;
+            for (let n = 2; abiertos.some((p) => p.mesa === mesa); n++) mesa = `${PREFIJO_DELIVERY}${d.cliente} ${n}`;
+            alElegir(mesa, d);
+          }}
+        />
       )}
 
       {pidiendoLlevar && (

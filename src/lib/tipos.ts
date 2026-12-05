@@ -1,4 +1,34 @@
-export type Estado = "pendiente" | "preparando" | "listo" | "entregado" | "anulado";
+/** "en_camino" solo se usa en delivery: el repartidor ya salió con el pedido. */
+export type Estado = "pendiente" | "preparando" | "listo" | "en_camino" | "entregado" | "anulado";
+
+/**
+ * Cómo paga un delivery:
+ * - pagado: ya pagó antes (por Yape).
+ * - yape: paga con Yape al recibir (el repartidor toma foto).
+ * - efectivo: paga en efectivo al recibir (el repartidor lleva vuelto).
+ */
+export type FormaPago = "pagado" | "yape" | "efectivo";
+
+/** Datos de un pedido de delivery. Teléfono, dirección y foto se borran a los 30 días. */
+export type Delivery = {
+  cliente: string;
+  telefono: string;
+  direccion: string;
+  referencia: string;
+  zona: string;
+  envio: number;
+  pago: FormaPago;
+  /** Con cuánto paga, si es en efectivo (para el vuelto). */
+  paga_con: number | null;
+  /** Nombre del repartidor que lo lleva ("" = todavía nadie). */
+  repartidor: string;
+  /** Foto del Yape (dirección de la imagen). */
+  foto: string | null;
+  salio_en: string | null;
+  entregado_en: string | null;
+  /** true = ya se borraron los datos personales (pasaron 30 días). */
+  limpio?: boolean;
+};
 
 /** Una línea del pedido: "2 × 1/4 de pollo — Pecho". */
 export type Linea = {
@@ -30,13 +60,16 @@ export type Pedido = {
   pagado: boolean;
   pagado_en: string | null;
   metodo_pago: string | null;
+  /** Solo en pedidos de delivery. */
+  delivery?: Delivery | null;
 };
 
 export type NuevoPedido = Pick<Pedido, "mesa" | "mesera" | "lineas" | "nota"> & {
+  delivery?: Delivery | null;
   /** "entregado" = no pasa por cocina (solo bebidas de una mesa). Por defecto "pendiente". */
   estado?: "pendiente" | "entregado";
 };
 
-export type CambiosPedido = Partial<Pick<Pedido, "estado" | "pagado" | "pagado_en" | "metodo_pago">>;
+export type CambiosPedido = Partial<Pick<Pedido, "estado" | "pagado" | "pagado_en" | "metodo_pago" | "delivery">>;
 
 export type EstadoConexion = "conectando" | "conectado" | "sin-conexion";

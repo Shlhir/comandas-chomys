@@ -1,3 +1,4 @@
+import { menu } from "@/data/menu";
 import type { AlmacenCarta, CartaGuardada } from "./tipo";
 
 /** MODO DEMO: la carta y el PIN se guardan en este navegador (solo para probar). */
@@ -55,7 +56,17 @@ export function crearCartaDemo(): AlmacenCarta {
     async guardar(pin, categorias) {
       const r = pinOk(pin);
       if (r !== "ok") return r;
-      const carta = { categorias, actualizado_en: new Date().toISOString() };
+      const anterior = leer<CartaGuardada>(CLAVE);
+      const carta: CartaGuardada = { categorias, zonas: anterior?.zonas ?? [], actualizado_en: new Date().toISOString() };
+      escribir(CLAVE, carta);
+      canal?.postMessage(carta);
+      return "ok";
+    },
+    async guardarZonas(pin, zonas) {
+      const r = pinOk(pin);
+      if (r !== "ok") return r;
+      const anterior = leer<CartaGuardada>(CLAVE);
+      const carta: CartaGuardada = { categorias: anterior?.categorias ?? menu, zonas, actualizado_en: new Date().toISOString() };
       escribir(CLAVE, carta);
       canal?.postMessage(carta);
       return "ok";

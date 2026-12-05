@@ -5,7 +5,8 @@ import { useMemo, useState } from "react";
 import { ajustes } from "@/data/ajustes";
 import { opcionesPorCategoria, type Categoria, type Opcion } from "@/data/menu";
 import { contarProductos, cuentaAbierta, esParaLlevar, esSoloBebidas, formatoSoles, hora, totalLineas, totalPedidos } from "@/lib/formato";
-import type { Linea, Pedido } from "@/lib/tipos";
+import { textoPago } from "@/lib/delivery";
+import type { Delivery, Linea, Pedido } from "@/lib/tipos";
 import { Icono } from "../Icono";
 import { Modal } from "../Modal";
 import { ChipEstado } from "../ChipEstado";
@@ -30,12 +31,14 @@ type Props = {
   /** La carta actual (viene de Supabase y se actualiza sola). */
   carta: Categoria[];
   pedidos: Pedido[];
+  /** Datos del cliente si es un delivery. */
+  delivery?: Delivery | null;
   alVolver: () => void;
   alEnviar: (envio: Envio) => Promise<ResultadoEnvio>;
   alAnular: (id: string) => Promise<void>;
 };
 
-export function ArmarPedido({ mesa, carta, pedidos, alVolver, alEnviar, alAnular }: Props) {
+export function ArmarPedido({ mesa, carta, pedidos, delivery, alVolver, alEnviar, alAnular }: Props) {
   const categorias = useMemo(() => opcionesPorCategoria(carta), [carta]);
   const [borrador, setBorradorEstado] = useState<Borrador>(() => borradores.get(mesa) ?? { lineas: [], nota: "" });
   const [categoriaElegida, setCategoria] = useState<string | undefined>(undefined);
@@ -141,6 +144,25 @@ export function ArmarPedido({ mesa, carta, pedidos, alVolver, alEnviar, alAnular
         )}
       </div>
 
+      {delivery && (
+        <section aria-label="Datos del delivery" className="mt-3 flex gap-3 rounded-3xl bg-tierra p-3 text-maiz shadow-sm">
+          <Icono nombre="moto" className="mt-0.5 size-6 shrink-0 text-pollito" />
+          <div className="min-w-0 text-sm">
+            <p className="font-semibold">
+              {delivery.cliente} · {delivery.telefono}
+            </p>
+            <p className="opacity-85">
+              {delivery.direccion}
+              {delivery.referencia && ` (${delivery.referencia})`}
+            </p>
+            <p className="mt-1 opacity-85">
+              {delivery.zona} · envío {formatoSoles(delivery.envio)} · {textoPago[delivery.pago]}
+              {delivery.pago === "efectivo" && delivery.paga_con !== null && ` con ${formatoSoles(delivery.paga_con)}`}
+            </p>
+          </div>
+        </section>
+      )}
+
       {enviados.length > 0 && (
         <section aria-label="Ya pedido" className="mt-3 rounded-3xl bg-papel p-3 shadow-sm">
           <h2 className="px-1 text-sm font-semibold text-tierra-suave">Ya pedido</h2>
@@ -244,6 +266,11 @@ export function ArmarPedido({ mesa, carta, pedidos, alVolver, alEnviar, alAnular
                   {llevar
                     ? "Para llevar: cocina verá las bebidas para empacarlas."
                     : "Las bebidas se suman a la cuenta sin pasar por cocina."}
+                </p>
+              )}
+              {delivery && enviados.length === 0 && (
+                <p className="mb-2 text-sm text-tierra-suave">
+                  Se suma el envío ({delivery.zona}): <strong className="cifras">{formatoSoles(delivery.envio)}</strong>
                 </p>
               )}
               {sinPrecio > 0 && (

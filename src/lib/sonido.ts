@@ -92,3 +92,17 @@ export function sonarPedidoListo() {
     // Algunos navegadores (iPhone) no vibran desde la web.
   }
 }
+
+/** Repartidor: un delivery está listo para salir (bocina de dos tonos). */
+export function sonarDeliveryListo() {
+  const bocina = [
+    { f: 880, t: 0, d: 0.22 },
+    { f: 660, t: 0.25, d: 0.22 },
+  ];
+  tocarNotas([...bocina, ...bocina.map((n) => ({ ...n, t: n.t + 0.6 })), ...bocina.map((n) => ({ ...n, t: n.t + 1.2 }))]);
+  try {
+    navigator.vibrate?.([400, 150, 400, 150, 400]);
+  } catch {
+    // iPhone no vibra desde la web.
+  }
+}

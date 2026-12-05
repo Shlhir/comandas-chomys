@@ -18,6 +18,13 @@ const pantallas: { href: string; titulo: string; texto: string; icono: NombreIco
     estilo: "bg-noche-2 text-maiz",
   },
   {
+    href: "/delivery",
+    titulo: "Delivery",
+    texto: "Para repartidores: avisos, mapa, cobro y foto del Yape.",
+    icono: "moto",
+    estilo: "bg-tierra text-maiz",
+  },
+  {
     href: "/caja",
     titulo: "Caja",
     texto: "Cobra las mesas y revisa las ventas del día.",
@@ -36,7 +43,7 @@ export default function Inicio() {
         <p className="mt-1 text-tierra-suave">¿Desde dónde vas a trabajar hoy?</p>
       </div>
 
-      <nav aria-label="Elegir pantalla" className="mt-8 grid gap-4 sm:grid-cols-3">
+      <nav aria-label="Elegir pantalla" className="mt-8 grid gap-4 sm:grid-cols-2">
         {pantallas.map((p, i) => (
           <Link
             key={p.href}
@@ -65,7 +72,7 @@ export default function Inicio() {
       <section className="mt-auto pt-10 text-center text-sm text-tierra-suave">
         {modoAlmacen === "demo" ? (
           <p className="mx-auto max-w-md rounded-2xl bg-papel p-4 shadow-sm">
-            <strong className="text-tierra">Modo demo.</strong> Para probar, abre Mesera, Cocina y Caja en pestañas distintas
+            <strong className="text-tierra">Modo demo.</strong> Para probar, abre Mesera, Cocina, Delivery y Caja en pestañas distintas
             de este navegador. Para usarlo entre celulares, conecta Supabase (ver README).
           </p>
         ) : (

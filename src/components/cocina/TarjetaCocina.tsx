@@ -1,5 +1,5 @@
 import { ajustes } from "@/data/ajustes";
-import { hora, minutosDesde } from "@/lib/formato";
+import { CLAVE_ENVIO, hora, minutosDesde } from "@/lib/formato";
 import type { Estado, Linea, Pedido } from "@/lib/tipos";
 import { Icono } from "../Icono";
 
@@ -17,12 +17,13 @@ export function TarjetaCocina({ pedido: p, ahora, alMover }: Props) {
   const minutos = minutosDesde(p.creado_en, ahora);
   const tarde = p.estado !== "listo" && minutos >= ajustes.minutosAlerta;
   const reciente = p.estado === "pendiente" && ahora - new Date(p.creado_en).getTime() < 30_000;
-  const accion = siguiente[p.estado];
+  // Un delivery listo lo saca el repartidor desde su pantalla, no cocina.
+  const accion = p.delivery && p.estado === "listo" ? undefined : siguiente[p.estado];
   const volver = anterior[p.estado];
   const compacta = p.estado === "listo";
   // Para llevar, las bebidas llegan aparte: no se preparan, solo se empacan.
   const aPreparar = p.lineas.filter((l) => l.cocina !== false);
-  const aEmpacar = p.lineas.filter((l) => l.cocina === false);
+  const aEmpacar = p.lineas.filter((l) => l.cocina === false && l.clave !== CLAVE_ENVIO);
 
   return (
     <article
@@ -32,6 +33,11 @@ export function TarjetaCocina({ pedido: p, ahora, alMover }: Props) {
     >
       <header className={`flex items-center gap-3 px-4 py-2.5 ${tarde ? "bg-brasa text-white" : "bg-pollito-claro"}`}>
         <h3 className="letrero min-w-0 text-2xl leading-tight break-words sm:text-3xl">{p.mesa}</h3>
+        {p.delivery && (
+          <span className="flex shrink-0 items-center gap-1 rounded-full bg-tierra px-2 py-0.5 text-xs font-bold tracking-wide text-pollito">
+            <Icono nombre="moto" className="size-4" /> DELIVERY
+          </span>
+        )}
         <span className="cifras text-sm font-semibold opacity-75">#{p.numero}</span>
         <span
           className={`cifras ml-auto flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-base font-bold ${
@@ -66,7 +72,15 @@ export function TarjetaCocina({ pedido: p, ahora, alMover }: Props) {
 
       {compacta && (
         <p className="px-4 pt-2 text-sm text-tierra-suave">
-          {p.lineas.map((l) => `${l.cantidad}× ${l.nombre}`).join(", ")}
+          {p.lineas
+            .filter((l) => l.clave !== CLAVE_ENVIO)
+            .map((l) => `${l.cantidad}× ${l.nombre}`)
+            .join(", ")}
+        </p>
+      )}
+      {p.delivery && p.estado === "listo" && (
+        <p className="flex items-center gap-1.5 px-4 pt-2 pb-4 text-sm font-semibold text-madera">
+          <Icono nombre="moto" className="size-4" /> Esperando al repartidor
         </p>
       )}
 

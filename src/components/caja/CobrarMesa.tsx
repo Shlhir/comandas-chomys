@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { ajustes } from "@/data/ajustes";
+import { textoPago } from "@/lib/delivery";
 import { formatoSoles, hora, totalPedidos } from "@/lib/formato";
+import { MiniaturaFoto } from "../delivery/BotonFoto";
 import type { Pedido } from "@/lib/tipos";
 import { ChipEstado } from "../ChipEstado";
 import { Modal } from "../Modal";
@@ -17,7 +19,11 @@ type Props = {
 };
 
 export function CobrarMesa({ mesa, pedidos, alCerrar, alCobrar, alAnular }: Props) {
-  const [metodo, setMetodo] = useState<string | null>(null);
+  const delivery = [...pedidos].reverse().find((p) => p.delivery)?.delivery ?? null;
+  // En delivery ya se sabe cómo paga: se deja elegido.
+  const [metodo, setMetodo] = useState<string | null>(
+    delivery ? (delivery.pago === "efectivo" ? "Efectivo" : "Yape") : null
+  );
   const [cobrando, setCobrando] = useState(false);
   const [porAnular, setPorAnular] = useState<string | null>(null);
 
@@ -60,12 +66,40 @@ export function CobrarMesa({ mesa, pedidos, alCerrar, alCobrar, alAnular }: Prop
             }}
             className="boton mt-3 h-16 w-full justify-between bg-hoja px-5 text-lg text-white"
           >
-            <span>{cobrando ? "Cobrando…" : metodo ? `Cobrar con ${metodo}` : "Elige cómo paga"}</span>
+            <span>
+              {cobrando
+                ? "Cobrando…"
+                : delivery?.pago === "efectivo" && metodo === "Efectivo"
+                  ? "Recibí el efectivo"
+                  : metodo
+                    ? `Cobrar con ${metodo}`
+                    : "Elige cómo paga"}
+            </span>
             <span className="cifras">{formatoSoles(total)}</span>
           </button>
         </>
       }
     >
+      {delivery && (
+        <section className="mb-4 flex gap-3 rounded-2xl bg-maiz p-3 text-sm">
+          {delivery.foto && <MiniaturaFoto url={delivery.foto} className="h-24 w-20 shrink-0" />}
+          <div className="min-w-0">
+            <p className="font-semibold">
+              {delivery.cliente}
+              {delivery.telefono && ` · ${delivery.telefono}`}
+            </p>
+            {delivery.direccion && <p className="text-tierra-suave">{delivery.direccion}</p>}
+            <p className="mt-1">
+              {textoPago[delivery.pago]}
+              {delivery.repartidor && ` · Repartidor: ${delivery.repartidor}`}
+            </p>
+            {delivery.pago !== "efectivo" && !delivery.foto && <p className="mt-1 font-semibold text-brasa">Sin foto del Yape todavía.</p>}
+            {delivery.pago !== "efectivo" && (
+              <p className="mt-1 text-xs text-tierra-suave">Confirma en el Yape del local que el pago llegó.</p>
+            )}
+          </div>
+        </section>
+      )}
       <table className="w-full text-left">
         <caption className="sr-only">Detalle de la cuenta</caption>
         <thead className="text-xs tracking-wide text-tierra-suave uppercase">
