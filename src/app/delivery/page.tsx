@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Avisos, useAvisos } from "@/components/Avisos";
+import { BotonAvisos } from "@/components/BotonAvisos";
 import { IconoSonidoActivo, useSonidoYPantalla } from "@/components/BotonSonido";
 import { Cabecera } from "@/components/Cabecera";
 import { Icono } from "@/components/Icono";
@@ -72,6 +73,7 @@ export default function PantallaDelivery() {
         >
           <Icono nombre="persona" />
         </button>
+        {yo && <BotonAvisos rol="delivery" nombre={yo} />}
         {activo && <IconoSonidoActivo />}
       </Cabecera>
       <Avisos avisos={avisos} />

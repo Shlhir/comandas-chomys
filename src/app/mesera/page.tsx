@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Avisos, useAvisos } from "@/components/Avisos";
 import { BotonSonido } from "@/components/BotonSonido";
+import { BotonAvisos } from "@/components/BotonAvisos";
 import { Cabecera } from "@/components/Cabecera";
 import { Icono } from "@/components/Icono";
 import { ArmarPedido } from "@/components/mesera/ArmarPedido";
@@ -100,6 +101,7 @@ export default function PantallaMesera() {
         >
           <Icono nombre="persona" />
         </button>
+        <BotonAvisos rol="mesera" nombre={nombre ?? ""} />
         <BotonSonido />
       </Cabecera>
 

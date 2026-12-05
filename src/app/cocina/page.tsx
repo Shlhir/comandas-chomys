@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { Avisos, useAvisos } from "@/components/Avisos";
+import { BotonAvisos } from "@/components/BotonAvisos";
 import { IconoSonidoActivo, useSonidoYPantalla } from "@/components/BotonSonido";
 import { Cabecera } from "@/components/Cabecera";
 import { Icono } from "@/components/Icono";
@@ -56,6 +57,7 @@ export default function PantallaCocina() {
         modo={modo}
         oscura
       >
+        <BotonAvisos rol="cocina" nombre="" oscuro />
         {activo && <IconoSonidoActivo oscuro />}
       </Cabecera>
 
