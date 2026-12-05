@@ -85,7 +85,7 @@ export function crearAlmacenDemo(): Almacen {
         numero: siguienteNumero(),
         creado_en: ahora,
         actualizado_en: ahora,
-        estado: "pendiente",
+        estado: nuevo.estado ?? "pendiente",
         pagado: false,
         pagado_en: null,
         metodo_pago: null,

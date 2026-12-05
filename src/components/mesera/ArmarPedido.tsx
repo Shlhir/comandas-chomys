@@ -4,13 +4,22 @@ import { nuevoId } from "@/lib/id";
 import { useMemo, useState } from "react";
 import { ajustes } from "@/data/ajustes";
 import { opcionesPorCategoria, type Categoria, type Opcion } from "@/data/menu";
-import { contarProductos, cuentaAbierta, formatoSoles, hora, totalLineas, totalPedidos } from "@/lib/formato";
+import { contarProductos, cuentaAbierta, esParaLlevar, esSoloBebidas, formatoSoles, hora, totalLineas, totalPedidos } from "@/lib/formato";
 import type { Linea, Pedido } from "@/lib/tipos";
 import { Icono } from "../Icono";
 import { Modal } from "../Modal";
 import { ChipEstado } from "../ChipEstado";
 
-type LineaBorrador = Linea & { uid: string; categoria: string };
+type LineaBorrador = Linea & { uid: string; categoria: string; cocina: boolean };
+
+/**
+ * Lo que se manda al tocar "Enviar":
+ * - cocina: lo que cocina tiene que preparar (o empacar, si es para llevar).
+ * - directas: bebidas de una mesa, que solo se suman a la cuenta.
+ */
+export type Envio = { cocina: Linea[]; directas: Linea[]; nota: string };
+/** ok | error (no se guardó nada) | parcial (cocina sí, bebidas no). */
+export type ResultadoEnvio = "ok" | "error" | "parcial";
 type Borrador = { lineas: LineaBorrador[]; nota: string };
 
 /** Pedidos a medio anotar de cada mesa: si la mesera sale y vuelve, no se pierden. */
@@ -22,7 +31,7 @@ type Props = {
   carta: Categoria[];
   pedidos: Pedido[];
   alVolver: () => void;
-  alEnviar: (lineas: Linea[], nota: string) => Promise<boolean>;
+  alEnviar: (envio: Envio) => Promise<ResultadoEnvio>;
   alAnular: (id: string) => Promise<void>;
 };
 
@@ -40,6 +49,10 @@ export function ArmarPedido({ mesa, carta, pedidos, alVolver, alEnviar, alAnular
   const cuenta = totalPedidos(enviados);
   const { total, sinPrecio } = totalLineas(borrador.lineas);
   const cantidad = contarProductos(borrador.lineas);
+  const llevar = esParaLlevar(mesa);
+  const hayBebidas = borrador.lineas.some((l) => !l.cocina);
+  // En mesa, si todo son bebidas, no se avisa a cocina: solo se suma a la cuenta.
+  const soloCuenta = !llevar && borrador.lineas.length > 0 && !borrador.lineas.some((l) => l.cocina);
 
   function setBorrador(cambio: (b: Borrador) => Borrador) {
     setBorradorEstado((b) => {
@@ -57,7 +70,16 @@ export function ArmarPedido({ mesa, carta, pedidos, alVolver, alEnviar, alAnular
         lineas[i] = { ...lineas[i], cantidad: lineas[i].cantidad + 1 };
         return { ...b, lineas };
       }
-      const nueva: LineaBorrador = { uid: nuevoId(), categoria: o.categoria, clave: o.clave, nombre: o.nombre, precio: o.precio, cantidad: 1, nota: "" };
+      const nueva: LineaBorrador = {
+        uid: nuevoId(),
+        categoria: o.categoria,
+        cocina: o.cocina,
+        clave: o.clave,
+        nombre: o.nombre,
+        precio: o.precio,
+        cantidad: 1,
+        nota: "",
+      };
       return { ...b, lineas: [...b.lineas, nueva] };
     });
   }
@@ -74,18 +96,29 @@ export function ArmarPedido({ mesa, carta, pedidos, alVolver, alEnviar, alAnular
   async function enviar() {
     if (!borrador.lineas.length || enviando) return;
     setEnviando(true);
-    const lineas: Linea[] = borrador.lineas.map((l) => ({
+    const aLinea = (l: LineaBorrador): Linea => ({
       clave: l.clave,
       nombre: l.nombre,
       precio: l.precio,
       cantidad: l.cantidad,
       nota: l.nota.trim(),
-    }));
-    const ok = await alEnviar(lineas, borrador.nota.trim());
+      ...(l.cocina ? {} : { cocina: false }),
+    });
+    // Para llevar todo va a cocina (las bebidas, para empacar). En mesa, las bebidas van aparte.
+    const deCocina = llevar ? borrador.lineas : borrador.lineas.filter((l) => l.cocina);
+    const directas = llevar ? [] : borrador.lineas.filter((l) => !l.cocina);
+    const resultado = await alEnviar({
+      cocina: deCocina.map(aLinea),
+      directas: directas.map(aLinea),
+      nota: borrador.nota.trim(),
+    });
     setEnviando(false);
-    if (ok) {
+    if (resultado === "ok") {
       borradores.delete(mesa);
       setRevisando(false);
+    } else if (resultado === "parcial") {
+      // Cocina ya lo recibió: en el borrador quedan solo las bebidas, para reintentar.
+      setBorrador(() => ({ lineas: directas, nota: "" }));
     }
   }
 
@@ -109,8 +142,8 @@ export function ArmarPedido({ mesa, carta, pedidos, alVolver, alEnviar, alAnular
       </div>
 
       {enviados.length > 0 && (
-        <section aria-label="Ya enviado a cocina" className="mt-3 rounded-3xl bg-papel p-3 shadow-sm">
-          <h2 className="px-1 text-sm font-semibold text-tierra-suave">Ya enviado a cocina</h2>
+        <section aria-label="Ya pedido" className="mt-3 rounded-3xl bg-papel p-3 shadow-sm">
+          <h2 className="px-1 text-sm font-semibold text-tierra-suave">Ya pedido</h2>
           <ul className="mt-2 divide-y divide-linea">
             {enviados.map((p) => (
               <li key={p.id} className="flex items-start gap-2 py-2">
@@ -122,7 +155,7 @@ export function ArmarPedido({ mesa, carta, pedidos, alVolver, alEnviar, alAnular
                   </p>
                   <p className="mt-0.5 truncate text-sm">{p.lineas.map((l) => `${l.cantidad}× ${l.nombre}`).join(", ")}</p>
                 </div>
-                {p.estado === "pendiente" && (
+                {(p.estado === "pendiente" || (p.estado === "entregado" && esSoloBebidas(p))) && (
                   <button
                     type="button"
                     onClick={() => setPorAnular(p)}
@@ -206,6 +239,13 @@ export function ArmarPedido({ mesa, carta, pedidos, alVolver, alEnviar, alAnular
           ancho="lg"
           pie={
             <>
+              {hayBebidas && !soloCuenta && (
+                <p className="mb-2 text-sm text-tierra-suave">
+                  {llevar
+                    ? "Para llevar: cocina verá las bebidas para empacarlas."
+                    : "Las bebidas se suman a la cuenta sin pasar por cocina."}
+                </p>
+              )}
               {sinPrecio > 0 && (
                 <p className="mb-2 text-sm text-brasa">
                   {sinPrecio} producto(s) sin precio en el sistema: la caja los cobrará aparte.
@@ -218,7 +258,8 @@ export function ArmarPedido({ mesa, carta, pedidos, alVolver, alEnviar, alAnular
                 className="boton h-16 w-full justify-between bg-hoja px-5 text-lg text-white"
               >
                 <span className="flex items-center gap-2">
-                  <Icono nombre="enviar" /> {enviando ? "Enviando…" : "Enviar a cocina"}
+                  <Icono nombre={soloCuenta ? "mas" : "enviar"} />{" "}
+                  {enviando ? "Enviando…" : soloCuenta ? "Agregar a la cuenta" : "Enviar a cocina"}
                 </span>
                 <span className="cifras">{formatoSoles(total)}</span>
               </button>
@@ -234,17 +275,21 @@ export function ArmarPedido({ mesa, carta, pedidos, alVolver, alEnviar, alAnular
               ))}
             </ul>
           )}
-          <label htmlFor="nota-general" className="mt-5 block text-sm font-semibold text-tierra-suave">
-            Nota para cocina (opcional)
-          </label>
-          <textarea
-            id="nota-general"
-            value={borrador.nota}
-            onChange={(e) => setBorrador((b) => ({ ...b, nota: e.target.value.slice(0, 300) }))}
-            rows={2}
-            placeholder="Ej.: traer primero las bebidas"
-            className="mt-1 w-full rounded-2xl border-2 border-linea bg-white px-3 py-2 outline-none focus:border-madera"
-          />
+          {!soloCuenta && (
+            <>
+              <label htmlFor="nota-general" className="mt-5 block text-sm font-semibold text-tierra-suave">
+                Nota para cocina (opcional)
+              </label>
+              <textarea
+                id="nota-general"
+                value={borrador.nota}
+                onChange={(e) => setBorrador((b) => ({ ...b, nota: e.target.value.slice(0, 300) }))}
+                rows={2}
+                placeholder="Ej.: una presa bien dorada"
+                className="mt-1 w-full rounded-2xl border-2 border-linea bg-white px-3 py-2 outline-none focus:border-madera"
+              />
+            </>
+          )}
         </Modal>
       )}
 
@@ -270,7 +315,7 @@ export function ArmarPedido({ mesa, carta, pedidos, alVolver, alEnviar, alAnular
             </div>
           }
         >
-          <p>Cocina dejará de verlo y no se cobrará:</p>
+          <p>{esSoloBebidas(porAnular) ? "Se quitará de la cuenta de la mesa:" : "Cocina dejará de verlo y no se cobrará:"}</p>
           <p className="mt-2 font-semibold">{porAnular.lineas.map((l) => `${l.cantidad}× ${l.nombre}`).join(", ")}</p>
         </Modal>
       )}

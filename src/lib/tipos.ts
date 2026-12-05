@@ -7,6 +7,12 @@ export type Linea = {
   precio: number | null;
   cantidad: number;
   nota: string;
+  /**
+   * false = no se prepara en cocina (bebidas). En mesa estas líneas van en un
+   * pedido aparte que se guarda ya "entregado"; para llevar llegan a cocina
+   * como "para empacar". Pedidos antiguos no lo tienen (= sí es de cocina).
+   */
+  cocina?: boolean;
 };
 
 /** Así se guarda cada pedido (igual en el modo demo y en Supabase). */
@@ -26,7 +32,10 @@ export type Pedido = {
   metodo_pago: string | null;
 };
 
-export type NuevoPedido = Pick<Pedido, "mesa" | "mesera" | "lineas" | "nota">;
+export type NuevoPedido = Pick<Pedido, "mesa" | "mesera" | "lineas" | "nota"> & {
+  /** "entregado" = no pasa por cocina (solo bebidas de una mesa). Por defecto "pendiente". */
+  estado?: "pendiente" | "entregado";
+};
 
 export type CambiosPedido = Partial<Pick<Pedido, "estado" | "pagado" | "pagado_en" | "metodo_pago">>;
 

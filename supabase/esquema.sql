@@ -45,8 +45,10 @@ drop policy if exists "leer pedidos" on public.pedidos;
 create policy "leer pedidos" on public.pedidos for select to anon using (true);
 
 drop policy if exists "crear pedidos" on public.pedidos;
+-- Un pedido nuevo entra "pendiente" (va a cocina) o "entregado" (solo bebidas
+-- de una mesa: se suman a la cuenta sin pasar por cocina).
 create policy "crear pedidos" on public.pedidos for insert to anon
-  with check (estado = 'pendiente' and pagado = false);
+  with check (estado in ('pendiente', 'entregado') and pagado = false);
 
 drop policy if exists "cambiar pedidos" on public.pedidos;
 create policy "cambiar pedidos" on public.pedidos for update to anon using (true) with check (true);

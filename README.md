@@ -52,6 +52,7 @@ Abre http://localhost:3000. Para simular el local, abre **tres pestañas**: `/me
    - **Oculto:** desaparece de la pantalla de la mesera (por ejemplo, un plato de temporada).
    - **Tamaños:** «Tiene varios tamaños» para productos como el pollo (1/8, 1/4…).
    - **Agregar producto / categoría**, o borrarlos con el tachito.
+   - **Se prepara en cocina** (en cada categoría): si está apagado, como en **Bebidas**, esos productos **no llegan a cocina** cuando son de una mesa: solo se suman a la cuenta en Caja. En pedidos **para llevar** sí llegan a cocina, en un bloque «Bebidas para empacar».
 4. Toca **Guardar**. Las meseras ven el cambio al instante, sin recargar.
 
 Nada se guarda hasta tocar **Guardar**; **Descartar** deshace todo lo que no guardaste.
@@ -84,7 +85,7 @@ update privado.seguridad set pin_hash = null, intentos_fallidos = 0, bloqueado_h
 Supabase es la base de datos en la nube que avisa a todos los celulares cuando llega o cambia un pedido. Su plan gratuito alcanza de sobra para un local.
 
 1. Entra a https://supabase.com, crea una cuenta y pulsa **New project**. Nombre: `comandas-chomys`. Región: la más cercana (por ejemplo, *South America (São Paulo)*). Guarda la contraseña que te pide.
-2. Cuando el proyecto esté listo, ve a **SQL Editor → New query**, pega **todo** el archivo `supabase/esquema.sql` y pulsa **Run**. Debe decir *Success*. Repite con `supabase/carta.sql` (carta editable y PIN).
+2. Cuando el proyecto esté listo, ve a **SQL Editor → New query**, pega **todo** el archivo `supabase/esquema.sql` y pulsa **Run**. Debe decir *Success*. Repite con `supabase/carta.sql` (carta editable y PIN). Si la base de datos se creó antes de diciembre de 2026, ejecuta también `supabase/bebidas.sql` (permite guardar bebidas sin pasar por cocina).
 3. Ve a **Project Settings → API Keys** y copia:
    - la **Project URL** (está en la página principal del proyecto)
    - la **Publishable key** (empieza con `sb_publishable_`)
@@ -149,4 +150,5 @@ src/app/caja/page.tsx       ← pantalla de caja
 src/lib/almacen/            ← dónde se guardan los pedidos (demo o Supabase)
 supabase/esquema.sql        ← tabla de pedidos para Supabase
 supabase/carta.sql          ← carta editable y PIN (seguridad en el servidor)
+supabase/bebidas.sql        ← actualización: bebidas de mesa que no pasan por cocina
 ```
