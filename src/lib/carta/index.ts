@@ -91,5 +91,12 @@ export function useCarta() {
     };
   }, []);
 
-  return { categorias: carta.categorias as Categoria[], zonas: carta.zonas ?? SIN_ZONAS, actualizado_en: carta.actualizado_en, origen };
+  return {
+    categorias: carta.categorias as Categoria[],
+    zonas: carta.zonas ?? SIN_ZONAS,
+    /** Hasta cuándo están en pausa las notificaciones (null = activas). */
+    pausaHasta: carta.avisos_pausados_hasta ?? null,
+    actualizado_en: carta.actualizado_en,
+    origen,
+  };
 }

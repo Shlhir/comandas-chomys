@@ -7,6 +7,7 @@ import { IconoSonidoActivo, useSonidoYPantalla } from "@/components/BotonSonido"
 import { Cabecera } from "@/components/Cabecera";
 import { Icono } from "@/components/Icono";
 import { TarjetaCocina } from "@/components/cocina/TarjetaCocina";
+import { useCarta } from "@/lib/carta";
 import { sonarPedidoNuevo } from "@/lib/sonido";
 import type { Estado, Pedido } from "@/lib/tipos";
 import { useAhora, usePedidos } from "@/lib/usePedidos";
@@ -20,6 +21,7 @@ const columnas: { estado: Estado; titulo: string; vacio: string; color: string }
 export default function PantallaCocina() {
   const { activo, activar } = useSonidoYPantalla();
   const { avisos, avisar } = useAvisos();
+  const { pausaHasta } = useCarta();
   const ahora = useAhora(10_000);
 
   const { pedidos, conexion, modo, actualizar } = usePedidos((nuevo, anterior) => {
@@ -51,6 +53,7 @@ export default function PantallaCocina() {
   return (
     <div className="min-h-dvh bg-noche text-maiz">
       <Cabecera
+        pausaHasta={pausaHasta}
         titulo="Cocina"
         subtitulo={enCola === 1 ? "1 pedido en cola" : `${enCola} pedidos en cola`}
         conexion={conexion}

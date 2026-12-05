@@ -57,7 +57,7 @@ export function crearCartaDemo(): AlmacenCarta {
       const r = pinOk(pin);
       if (r !== "ok") return r;
       const anterior = leer<CartaGuardada>(CLAVE);
-      const carta: CartaGuardada = { categorias, zonas: anterior?.zonas ?? [], actualizado_en: new Date().toISOString() };
+      const carta: CartaGuardada = { ...anterior, categorias, zonas: anterior?.zonas ?? [], actualizado_en: new Date().toISOString() };
       escribir(CLAVE, carta);
       canal?.postMessage(carta);
       return "ok";
@@ -66,7 +66,21 @@ export function crearCartaDemo(): AlmacenCarta {
       const r = pinOk(pin);
       if (r !== "ok") return r;
       const anterior = leer<CartaGuardada>(CLAVE);
-      const carta: CartaGuardada = { categorias: anterior?.categorias ?? menu, zonas, actualizado_en: new Date().toISOString() };
+      const carta: CartaGuardada = { ...anterior, categorias: anterior?.categorias ?? menu, zonas, actualizado_en: new Date().toISOString() };
+      escribir(CLAVE, carta);
+      canal?.postMessage(carta);
+      return "ok";
+    },
+    async pausarAvisos(pin, minutos) {
+      const r = pinOk(pin);
+      if (r !== "ok") return r;
+      const anterior = leer<CartaGuardada>(CLAVE);
+      const carta: CartaGuardada = {
+        ...anterior,
+        categorias: anterior?.categorias ?? menu,
+        avisos_pausados_hasta: minutos ? new Date(Date.now() + minutos * 60_000).toISOString() : null,
+        actualizado_en: new Date().toISOString(),
+      };
       escribir(CLAVE, carta);
       canal?.postMessage(carta);
       return "ok";

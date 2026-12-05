@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { EstadoConexion } from "@/lib/tipos";
+import { FranjaPausa } from "./FranjaPausa";
 
 type Props = {
   titulo: string;
@@ -10,9 +11,11 @@ type Props = {
   children?: React.ReactNode;
   /** Algo que debe quedar siempre visible debajo de la cabecera. */
   abajo?: React.ReactNode;
+  /** Si las notificaciones están en pausa, hasta cuándo (muestra una franja). */
+  pausaHasta?: string | null;
 };
 
-export function Cabecera({ titulo, subtitulo, conexion, modo, oscura = false, children, abajo }: Props) {
+export function Cabecera({ titulo, subtitulo, conexion, modo, oscura = false, children, abajo, pausaHasta }: Props) {
   return (
     <header
       className={`sticky top-0 z-30 border-b-4 pt-[env(safe-area-inset-top)] ${
@@ -40,6 +43,7 @@ export function Cabecera({ titulo, subtitulo, conexion, modo, oscura = false, ch
           <strong>Modo demo:</strong> los pedidos solo se comparten entre pestañas de este dispositivo.
         </p>
       )}
+      <FranjaPausa hasta={pausaHasta} />
       {abajo}
     </header>
   );
