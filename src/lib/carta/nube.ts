@@ -19,7 +19,7 @@ export function crearCartaNube(url: string, clave: string): AlmacenCarta {
     async cargar() {
       const { data, error } = await supabase
         .from("carta")
-        .select("categorias, actualizado_en")
+        .select("categorias, zonas, actualizado_en")
         .eq("id", 1)
         .maybeSingle();
       if (error) throw new Error(error.message);
@@ -32,7 +32,7 @@ export function crearCartaNube(url: string, clave: string): AlmacenCarta {
         .on("postgres_changes", { event: "*", schema: "public", table: "carta" }, (cambio) => {
           const fila = cambio.new as Partial<CartaGuardada> | undefined;
           if (fila?.categorias && fila.actualizado_en) {
-            alCambiar({ categorias: fila.categorias as Categoria[], actualizado_en: fila.actualizado_en });
+            alCambiar({ categorias: fila.categorias as Categoria[], zonas: fila.zonas ?? [], actualizado_en: fila.actualizado_en });
           }
         })
         .subscribe();
@@ -50,5 +50,6 @@ export function crearCartaNube(url: string, clave: string): AlmacenCarta {
     verificarPin: (pin) => rpc("verificar_pin", { p_pin: pin }),
     cambiarPin: (actual, nuevo) => rpc("cambiar_pin", { p_actual: actual, p_nuevo: nuevo }),
     guardar: (pin, categorias) => rpc("guardar_carta", { p_pin: pin, p_categorias: categorias }),
+    guardarZonas: (pin, zonas) => rpc("guardar_zonas", { p_pin: pin, p_zonas: zonas }),
   };
 }

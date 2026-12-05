@@ -1,6 +1,9 @@
 import type { Categoria } from "@/data/menu";
 
-export type CartaGuardada = { categorias: Categoria[]; actualizado_en: string };
+/** Una zona de delivery con su costo de envío (se editan en /carta). */
+export type Zona = { id: string; nombre: string; precio: number };
+
+export type CartaGuardada = { categorias: Categoria[]; zonas?: Zona[]; actualizado_en: string };
 
 /**
  * Respuestas del servidor al usar el PIN:
@@ -22,6 +25,7 @@ export interface AlmacenCarta {
   verificarPin(pin: string): Promise<ResultadoPin>;
   cambiarPin(actual: string, nuevo: string): Promise<ResultadoPin>;
   guardar(pin: string, categorias: Categoria[]): Promise<ResultadoPin>;
+  guardarZonas(pin: string, zonas: Zona[]): Promise<ResultadoPin>;
 }
 
 /** Convierte la respuesta del servidor en un mensaje para la pantalla. */
@@ -31,6 +35,7 @@ export function mensajePin(r: ResultadoPin): string {
   if (r === "sin_pin") return "Todavía no hay un PIN creado.";
   if (r === "ya_existe") return "Ya existe un PIN. Entra con ese.";
   if (r === "carta_invalida") return "La carta tiene datos que no se pueden guardar.";
+  if (r === "zonas_invalidas") return "Las zonas tienen datos que no se pueden guardar.";
   if (r.startsWith("bloqueado:")) {
     const min = r.split(":")[1];
     return `Demasiados intentos. Espera ${min} minuto${min === "1" ? "" : "s"}.`;

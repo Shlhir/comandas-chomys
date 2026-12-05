@@ -14,7 +14,7 @@ create table if not exists public.pedidos (
   lineas         jsonb not null check (jsonb_typeof(lineas) = 'array' and jsonb_array_length(lineas) between 1 and 60),
   nota           text not null default '' check (char_length(nota) <= 300),
   estado         text not null default 'pendiente'
-                 check (estado in ('pendiente', 'preparando', 'listo', 'entregado', 'anulado')),
+                 check (estado in ('pendiente', 'preparando', 'listo', 'en_camino', 'entregado', 'anulado')),
   pagado         boolean not null default false,
   pagado_en      timestamptz,
   metodo_pago    text

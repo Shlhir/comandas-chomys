@@ -16,4 +16,11 @@ export interface Almacen {
   actualizar(id: string, cambios: CambiosPedido): Promise<Pedido>;
   /** Marca como pagados todos los pedidos abiertos de una mesa. */
   cobrarMesa(mesa: string, metodo: string): Promise<Pedido[]>;
+  /** Guarda la foto de un Yape y devuelve su dirección para mostrarla. */
+  subirFoto(foto: Blob): Promise<string>;
+  /**
+   * Borra teléfono, dirección y foto de los deliverys de hace más de 30 días.
+   * Devuelve cuántos pedidos limpió.
+   */
+  limpiarDeliveryAntiguo(dias: number): Promise<number>;
 }

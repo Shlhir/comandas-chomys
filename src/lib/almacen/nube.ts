@@ -1,5 +1,6 @@
 import { inicioDeHoy } from "../formato";
-import type { Pedido } from "../tipos";
+import { nuevoId } from "../id";
+import type { Delivery, Pedido } from "../tipos";
 import { clienteSupabase } from "../supabase";
 import type { Almacen } from "./tipo";
 
@@ -8,6 +9,9 @@ import type { Almacen } from "./tipo";
  * avisa al instante a todos los celulares conectados (Realtime).
  * La tabla se crea con el archivo `supabase/esquema.sql`.
  */
+/** Carpeta ("bucket") de Supabase Storage donde se guardan las fotos del Yape. */
+const CARPETA_FOTOS = "yape";
+
 export function crearAlmacenNube(url: string, clave: string): Almacen {
   const supabase = clienteSupabase(url, clave);
   const tabla = () => supabase.from("pedidos");
@@ -54,6 +58,52 @@ export function crearAlmacenNube(url: string, clave: string): Almacen {
     async actualizar(id, cambios) {
       const res = await tabla().update(cambios).eq("id", id).select().single();
       return revisar(res) as Pedido;
+    },
+
+    async subirFoto(foto) {
+      const ruta = `${new Date().toISOString().slice(0, 10)}/${nuevoId()}.jpg`;
+      const { error } = await supabase.storage.from(CARPETA_FOTOS).upload(ruta, foto, { contentType: "image/jpeg" });
+      if (error) throw new Error(error.message);
+      return supabase.storage.from(CARPETA_FOTOS).getPublicUrl(ruta).data.publicUrl;
+    },
+
+    async limpiarDeliveryAntiguo(dias) {
+      const limite = new Date(Date.now() - dias * 24 * 60 * 60 * 1000).toISOString();
+      const res = await tabla()
+        .select("id, delivery")
+        .not("delivery", "is", null)
+        .is("delivery->limpio", null)
+        .lt("creado_en", limite)
+        .limit(200);
+      const viejos = revisar(res) as { id: string; delivery: Delivery }[];
+      if (!viejos.length) return 0;
+
+      // 1) Borra las fotos (Supabase solo deja borrar las que tienen más de 30 días).
+      const marca = `/object/public/${CARPETA_FOTOS}/`;
+      const rutas = viejos.map((p) => p.delivery.foto?.split(marca)[1]).filter((r): r is string => !!r);
+      if (rutas.length) await supabase.storage.from(CARPETA_FOTOS).remove(rutas);
+
+      // 2) Se queda solo con lo que sirve para las cuentas (zona, envío, pago, repartidor).
+      for (const p of viejos) {
+        const d = p.delivery;
+        const limpio: Delivery = {
+          cliente: d.cliente,
+          telefono: "",
+          direccion: "",
+          referencia: "",
+          zona: d.zona,
+          envio: d.envio,
+          pago: d.pago,
+          paga_con: d.paga_con,
+          repartidor: d.repartidor,
+          foto: null,
+          salio_en: d.salio_en,
+          entregado_en: d.entregado_en,
+          limpio: true,
+        };
+        await tabla().update({ delivery: limpio }).eq("id", p.id);
+      }
+      return viejos.length;
     },
 
     async cobrarMesa(mesa, metodo) {

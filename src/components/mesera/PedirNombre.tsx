@@ -3,14 +3,29 @@
 import { useState } from "react";
 import { Modal } from "../Modal";
 
-type Props = { actual: string; alGuardar: (nombre: string) => void; alOmitir: () => void };
+type Props = {
+  actual: string;
+  alGuardar: (nombre: string) => void;
+  alOmitir: () => void;
+  titulo?: string;
+  texto?: string;
+  /** Texto del botón para seguir sin nombre (null = no se puede omitir). */
+  textoOmitir?: string | null;
+};
 
-export function PedirNombre({ actual, alGuardar, alOmitir }: Props) {
+export function PedirNombre({
+  actual,
+  alGuardar,
+  alOmitir,
+  titulo = "¿Quién atiende?",
+  texto = "Escribe tu nombre. Así, cuando cocina marque tu pedido como listo, solo te sonará a ti.",
+  textoOmitir = "Ahora no (me sonarán todos los pedidos)",
+}: Props) {
   const [nombre, setNombre] = useState(actual);
   const limpio = nombre.trim().slice(0, 40);
 
   return (
-    <Modal titulo="¿Quién atiende?" alCerrar={alOmitir}>
+    <Modal titulo={titulo} alCerrar={alOmitir}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -18,7 +33,7 @@ export function PedirNombre({ actual, alGuardar, alOmitir }: Props) {
         }}
       >
         <label htmlFor="nombre-mesera" className="block text-tierra-suave">
-          Escribe tu nombre. Así, cuando cocina marque tu pedido como listo, solo te sonará a ti.
+          {texto}
         </label>
         <input
           id="nombre-mesera"
@@ -33,9 +48,11 @@ export function PedirNombre({ actual, alGuardar, alOmitir }: Props) {
         <button type="submit" disabled={!limpio} className="boton mt-4 w-full bg-madera text-lg text-maiz">
           Guardar
         </button>
-        <button type="button" onClick={alOmitir} className="mt-2 min-h-11 w-full text-sm text-tierra-suave underline">
-          Ahora no (me sonarán todos los pedidos)
-        </button>
+        {textoOmitir && (
+          <button type="button" onClick={alOmitir} className="mt-2 min-h-11 w-full text-sm text-tierra-suave underline">
+            {textoOmitir}
+          </button>
+        )}
       </form>
     </Modal>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { formatoSoles, hora, inicioDeHoy, totalLineas, totalPedidos } from "@/lib/formato";
+import { CLAVE_ENVIO, esDelivery, formatoSoles, hora, inicioDeHoy, totalLineas, totalPedidos } from "@/lib/formato";
 import type { Pedido } from "@/lib/tipos";
 import { agruparLineas } from "./resumen";
 
@@ -30,7 +30,14 @@ export function VentasDelDia({ pedidos }: { pedidos: Pedido[] }) {
     const productos = agruparLineas(pagados.flatMap((p) => p.lineas)).sort((a, b) => b.cantidad - a.cantidad);
     const { total, sinPrecio } = totalLineas(pagados.flatMap((p) => p.lineas));
 
-    return { total, sinPrecio, anulados, listaCobros, porMetodo: [...porMetodo.entries()].sort((a, b) => b[1] - a[1]), productos };
+    const deDelivery = listaCobros.filter((c) => esDelivery(c.mesa));
+    const envios = pagados
+      .flatMap((p) => p.lineas)
+      .filter((l) => l.clave === CLAVE_ENVIO)
+      .reduce((s, l) => s + (l.precio ?? 0) * l.cantidad, 0);
+    const delivery = { cuentas: deDelivery.length, total: deDelivery.reduce((s, c) => s + c.total, 0), envios };
+
+    return { total, sinPrecio, anulados, delivery, listaCobros, porMetodo: [...porMetodo.entries()].sort((a, b) => b[1] - a[1]), productos };
   }, [pedidos]);
 
   if (datos.listaCobros.length === 0) {
@@ -48,6 +55,11 @@ export function VentasDelDia({ pedidos }: { pedidos: Pedido[] }) {
           {datos.listaCobros.length} {datos.listaCobros.length === 1 ? "cuenta cobrada" : "cuentas cobradas"}
           {datos.anulados > 0 && ` · ${datos.anulados} pedido(s) anulado(s)`}
         </p>
+        {datos.delivery.cuentas > 0 && (
+          <p className="mt-1 text-sm opacity-80">
+            Delivery: {datos.delivery.cuentas} pedido(s) · {formatoSoles(datos.delivery.total)} (envíos {formatoSoles(datos.delivery.envios)})
+          </p>
+        )}
         {datos.sinPrecio > 0 && (
           <p className="mt-2 text-sm text-pollito-claro">
             No incluye {datos.sinPrecio} producto(s) sin precio en el sistema.

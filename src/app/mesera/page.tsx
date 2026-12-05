@@ -12,18 +12,22 @@ import { sonarPedidoListo } from "@/lib/sonido";
 import { useGuardado } from "@/lib/useGuardado";
 import { usePedidos } from "@/lib/usePedidos";
 import { useCarta } from "@/lib/carta";
-import { contarProductos } from "@/lib/formato";
+import { CLAVE_ENVIO, contarProductos, cuentaAbierta } from "@/lib/formato";
+import type { Delivery, Linea } from "@/lib/tipos";
 
 export default function PantallaMesera() {
   const [nombre, guardarNombre] = useGuardado("comandas-chomys:mesera");
   const [cambiandoNombre, setCambiandoNombre] = useState(false);
   const [sinNombre, setSinNombre] = useState(false);
   const [mesaActiva, setMesaActiva] = useState<string | null>(null);
+  /** Datos del cliente de un delivery nuevo (todavía sin pedidos enviados). */
+  const [deliveryNuevo, setDeliveryNuevo] = useState<Delivery | null>(null);
   const { avisos, avisar } = useAvisos();
-  const { categorias: carta } = useCarta();
+  const { categorias: carta, zonas } = useCarta();
 
   const { pedidos, conexion, modo, crear, actualizar } = usePedidos((nuevo, anterior) => {
-    const reciénListo = nuevo.estado === "listo" && anterior?.estado !== "listo";
+    // Los deliverys listos los avisa la pantalla del repartidor, no la de la mesera.
+    const reciénListo = nuevo.estado === "listo" && anterior?.estado !== "listo" && !nuevo.delivery;
     // Si la mesera puso su nombre, solo le suenan SUS pedidos.
     const esMio = !nombre || !nuevo.mesera || nuevo.mesera === nombre;
     if (reciénListo && esMio) {
@@ -32,7 +36,11 @@ export default function PantallaMesera() {
     }
   });
 
-  const listos = useMemo(() => pedidos.filter((p) => p.estado === "listo"), [pedidos]);
+  const listos = useMemo(() => pedidos.filter((p) => p.estado === "listo" && !p.delivery), [pedidos]);
+
+  // Delivery de la mesa activa: el de sus pedidos ya enviados o el recién anotado.
+  const deliveryActivo =
+    (mesaActiva && pedidos.find((p) => p.mesa === mesaActiva && cuentaAbierta(p) && p.delivery)?.delivery) || deliveryNuevo;
 
   async function entregar(id: string) {
     try {
@@ -103,13 +111,25 @@ export default function PantallaMesera() {
           mesa={mesaActiva}
           carta={carta}
           pedidos={pedidos}
-          alVolver={() => setMesaActiva(null)}
-          alEnviar={async ({ cocina, directas, nota }) => {
+          delivery={deliveryActivo}
+          alVolver={() => {
+            setMesaActiva(null);
+            setDeliveryNuevo(null);
+          }}
+          alEnviar={async ({ cocina: lineasCocina, directas, nota }) => {
             const mesera = nombre ?? "";
+            const yaTieneDelivery = pedidos.some((p) => p.mesa === mesaActiva && cuentaAbierta(p) && p.delivery);
+            const delivery = deliveryActivo ?? null;
+            // El costo de envío entra una sola vez, con el primer pedido del delivery.
+            const envio: Linea[] =
+              delivery && !yaTieneDelivery
+                ? [{ clave: CLAVE_ENVIO, nombre: `Envío · ${delivery.zona}`, precio: delivery.envio, cantidad: 1, nota: "", cocina: false }]
+                : [];
+            const cocina = lineasCocina.length ? [...lineasCocina, ...envio] : lineasCocina;
             // 1) Lo de cocina (suena el timbre en cocina).
             if (cocina.length) {
               try {
-                await crear({ mesa: mesaActiva, mesera, lineas: cocina, nota });
+                await crear({ mesa: mesaActiva, mesera, lineas: cocina, nota, delivery });
               } catch {
                 avisar("No se pudo enviar. Revisa la conexión e inténtalo otra vez.", "error", 6000);
                 return "error";
@@ -138,6 +158,7 @@ export default function PantallaMesera() {
                   : `Pedido de ${mesaActiva} enviado a cocina`
             );
             setMesaActiva(null);
+            setDeliveryNuevo(null);
             return "ok";
           }}
           alAnular={async (id) => {
@@ -150,7 +171,15 @@ export default function PantallaMesera() {
           }}
         />
       ) : (
-        <Mesas pedidos={pedidos} miNombre={nombre ?? ""} alElegir={setMesaActiva} />
+        <Mesas
+          pedidos={pedidos}
+          miNombre={nombre ?? ""}
+          zonas={zonas}
+          alElegir={(mesa, d) => {
+            setDeliveryNuevo(d ?? null);
+            setMesaActiva(mesa);
+          }}
+        />
       )}
 
       {(cambiandoNombre || (nombre === "" && !sinNombre)) && (

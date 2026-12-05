@@ -101,6 +101,21 @@ export function crearAlmacenDemo(): Almacen {
       return p;
     },
 
+    async subirFoto(foto) {
+      // En modo demo la foto se guarda dentro del pedido, como texto.
+      return await new Promise<string>((ok, mal) => {
+        const lector = new FileReader();
+        lector.onload = () => ok(String(lector.result));
+        lector.onerror = () => mal(lector.error);
+        lector.readAsDataURL(foto);
+      });
+    },
+
+    async limpiarDeliveryAntiguo() {
+      // El modo demo ya borra solo los pedidos cerrados de hace más de dos días.
+      return 0;
+    },
+
     async cobrarMesa(mesa, metodo) {
       return modificar((p) => p.mesa === mesa && cuentaAbierta(p), {
         pagado: true,

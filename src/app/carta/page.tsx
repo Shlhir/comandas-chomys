@@ -6,10 +6,12 @@ import { Cabecera } from "@/components/Cabecera";
 import { Icono } from "@/components/Icono";
 import { Modal } from "@/components/Modal";
 import { EditorCarta } from "@/components/carta/EditorCarta";
+import { EditorZonas } from "@/components/carta/EditorZonas";
+import { ajustes } from "@/data/ajustes";
 import { TecladoPin } from "@/components/carta/TecladoPin";
 import type { Categoria } from "@/data/menu";
 import { modoAlmacen } from "@/lib/almacen";
-import { mensajePin, obtenerCarta, useCarta } from "@/lib/carta";
+import { mensajePin, obtenerCarta, useCarta, type Zona } from "@/lib/carta";
 
 type Fase = "revisando" | "sin-conexion" | "crear" | "confirmar" | "entrar" | "editar";
 
@@ -21,7 +23,8 @@ export default function PantallaCarta() {
   const [cambiandoPin, setCambiandoPin] = useState(false);
   const pendiente = useRef(false);
   const { avisos, avisar } = useAvisos();
-  const { categorias, origen } = useCarta();
+  const { categorias, zonas, origen } = useCarta();
+  const [seccion, setSeccion] = useState<"productos" | "zonas">("productos");
 
   const revisar = useCallback(async () => {
     try {
@@ -53,8 +56,19 @@ export default function PantallaCarta() {
     setGuardando(true);
     const r = await obtenerCarta().guardar(pin, nuevas);
     setGuardando(false);
+    resultado(r, "Carta guardada: las meseras ya la ven");
+  }
+
+  async function guardarZonas(nuevas: Zona[]) {
+    setGuardando(true);
+    const r = await obtenerCarta().guardarZonas(pin, nuevas);
+    setGuardando(false);
+    resultado(r, "Zonas guardadas");
+  }
+
+  function resultado(r: string, textoOk: string) {
     if (r === "ok") {
-      avisar("Carta guardada: las meseras ya la ven", "listo", 4500);
+      avisar(textoOk, "listo", 4500);
     } else if (r === "pin_incorrecto" || r.startsWith("bloqueado")) {
       // El PIN cambió desde otro celular: hay que volver a entrar.
       avisar(mensajePin(r), "error", 6000);
@@ -172,9 +186,36 @@ export default function PantallaCarta() {
         />
       )}
 
-      {editando && (
+      {editando && ajustes.delivery && (
+        <div role="tablist" aria-label="Qué editar" className="mx-auto mt-4 grid max-w-3xl grid-cols-2 gap-1 px-3 sm:px-5">
+          {(
+            [
+              ["productos", "Productos y precios"],
+              ["zonas", "Zonas de delivery"],
+            ] as const
+          ).map(([id, texto]) => (
+            <button
+              key={id}
+              role="tab"
+              type="button"
+              aria-selected={seccion === id}
+              onClick={() => {
+                if (seccion !== id && pendiente.current && !window.confirm("Tienes cambios sin guardar. ¿Cambiar igual?")) return;
+                pendiente.current = false;
+                setSeccion(id);
+              }}
+              className={`min-h-12 rounded-xl font-semibold transition ${seccion === id ? "bg-madera text-maiz shadow" : "bg-papel text-tierra-suave"}`}
+            >
+              {texto}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {editando && seccion === "productos" && (
         <EditorCarta base={categorias} guardando={guardando} alGuardar={guardar} alCambiarPendiente={alCambiarPendiente} />
       )}
+      {editando && seccion === "zonas" && <EditorZonas base={zonas} guardando={guardando} alGuardar={guardarZonas} />}
 
       {cambiandoPin && (
         <CambiarPin

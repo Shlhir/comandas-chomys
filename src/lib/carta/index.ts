@@ -4,12 +4,15 @@ import { useEffect, useState } from "react";
 import { menu, type Categoria } from "@/data/menu";
 import { crearCartaDemo } from "./demo";
 import { crearCartaNube } from "./nube";
-import type { AlmacenCarta, CartaGuardada } from "./tipo";
+import type { AlmacenCarta, CartaGuardada, Zona } from "./tipo";
 
 export { mensajePin } from "./tipo";
-export type { AlmacenCarta, CartaGuardada };
+export type { AlmacenCarta, CartaGuardada, Zona };
 
 let almacen: AlmacenCarta | null = null;
+
+/** Siempre la misma lista vacía (para no redibujar sin motivo). */
+const SIN_ZONAS: Zona[] = [];
 
 export function obtenerCarta(): AlmacenCarta {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -88,5 +91,5 @@ export function useCarta() {
     };
   }, []);
 
-  return { categorias: carta.categorias as Categoria[], actualizado_en: carta.actualizado_en, origen };
+  return { categorias: carta.categorias as Categoria[], zonas: carta.zonas ?? SIN_ZONAS, actualizado_en: carta.actualizado_en, origen };
 }
