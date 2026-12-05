@@ -1,20 +1,16 @@
 "use client";
 
-import { useState } from "react";
 import { ajustes } from "@/data/ajustes";
-import type { Zona } from "@/lib/carta";
-import { cuentaAbierta, esDelivery, formatoSoles, PREFIJO_DELIVERY, totalPedidos } from "@/lib/formato";
-import type { Delivery, Pedido } from "@/lib/tipos";
-import { FormularioDelivery } from "../delivery/FormularioDelivery";
+import { datosCompletos } from "@/lib/delivery";
+import { cuentaAbierta, esDelivery, formatoSoles, PREFIJO_DELIVERY, PREFIJO_LLEVAR, totalPedidos } from "@/lib/formato";
+import type { Pedido } from "@/lib/tipos";
 import { Icono } from "../Icono";
-import { Modal } from "../Modal";
 
 type Props = {
   pedidos: Pedido[];
   miNombre: string;
-  zonas: Zona[];
-  /** `delivery` solo llega al crear un delivery nuevo. */
-  alElegir: (mesa: string, delivery?: Delivery) => void;
+  alElegir: (mesa: string) => void;
+  alNuevo: (tipo: "llevar" | "delivery") => void;
 };
 
 type Situacion = "libre" | "ocupada" | "cocina" | "listo" | "camino";
@@ -43,9 +39,7 @@ const etiquetas: Record<Situacion, string> = {
   camino: "En camino",
 };
 
-export function Mesas({ pedidos, miNombre, zonas, alElegir }: Props) {
-  const [pidiendoLlevar, setPidiendoLlevar] = useState(false);
-  const [pidiendoDelivery, setPidiendoDelivery] = useState(false);
+export function Mesas({ pedidos, miNombre, alElegir, alNuevo }: Props) {
   const abiertos = pedidos.filter(cuentaAbierta);
 
   const mesas = Array.from({ length: ajustes.numeroMesas }, (_, i) => `Mesa ${i + 1}`);
@@ -57,6 +51,7 @@ export function Mesas({ pedidos, miNombre, zonas, alElegir }: Props) {
     const situacion = situacionDe(deMesa);
     const { total } = totalPedidos(deMesa);
     const mia = miNombre && deMesa.some((p) => p.mesera === miNombre);
+    const faltanDatos = esDelivery(mesa) && !datosCompletos(deMesa.find((p) => p.delivery)?.delivery);
     return (
       <button
         key={mesa}
@@ -80,6 +75,9 @@ export function Mesas({ pedidos, miNombre, zonas, alElegir }: Props) {
           {etiquetas[situacion]}
         </span>
         {situacion !== "libre" && total > 0 && <span className="cifras mt-0.5 text-[11px] font-semibold sm:text-sm">{formatoSoles(total)}</span>}
+        {faltanDatos && (
+          <span className="mt-0.5 rounded-full bg-brasa px-1.5 text-[10px] font-bold whitespace-nowrap text-white uppercase sm:text-xs">Sin datos</span>
+        )}
       </button>
     );
   };
@@ -95,10 +93,10 @@ export function Mesas({ pedidos, miNombre, zonas, alElegir }: Props) {
         <>
           <h2 className="letrero mt-7 mb-3 text-2xl text-madera-oscura">Para llevar</h2>
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 sm:gap-3 lg:grid-cols-8">
-            {llevar.map((m) => tarjeta(m, m.replace("Llevar · ", "")))}
+            {llevar.map((m) => tarjeta(m, m.replace(PREFIJO_LLEVAR, "")))}
             <button
               type="button"
-              onClick={() => setPidiendoLlevar(true)}
+              onClick={() => alNuevo("llevar")}
               className="flex aspect-square flex-col items-center justify-center rounded-2xl border-2 border-dashed border-madera/50 text-center text-madera transition hover:bg-papel active:scale-95 sm:rounded-3xl"
             >
               <Icono nombre="bolsa" className="size-7 sm:size-9" />
@@ -115,7 +113,7 @@ export function Mesas({ pedidos, miNombre, zonas, alElegir }: Props) {
             {deliverys.map((m) => tarjeta(m, m.replace(PREFIJO_DELIVERY, "")))}
             <button
               type="button"
-              onClick={() => setPidiendoDelivery(true)}
+              onClick={() => alNuevo("delivery")}
               className="flex aspect-square flex-col items-center justify-center rounded-2xl border-2 border-dashed border-madera/50 text-center text-madera transition hover:bg-papel active:scale-95 sm:rounded-3xl"
             >
               <Icono nombre="moto" className="size-7 sm:size-9" />
@@ -124,62 +122,6 @@ export function Mesas({ pedidos, miNombre, zonas, alElegir }: Props) {
           </div>
         </>
       )}
-
-      {pidiendoDelivery && (
-        <FormularioDelivery
-          zonas={zonas}
-          alCerrar={() => setPidiendoDelivery(false)}
-          alContinuar={(d) => {
-            setPidiendoDelivery(false);
-            // Si ya hay otro delivery abierto con el mismo nombre, se numera.
-            let mesa = `${PREFIJO_DELIVERY}${d.cliente}`;
-            for (let n = 2; abiertos.some((p) => p.mesa === mesa); n++) mesa = `${PREFIJO_DELIVERY}${d.cliente} ${n}`;
-            alElegir(mesa, d);
-          }}
-        />
-      )}
-
-      {pidiendoLlevar && (
-        <NombreCliente
-          alCerrar={() => setPidiendoLlevar(false)}
-          alElegir={(n) => {
-            setPidiendoLlevar(false);
-            alElegir(`Llevar · ${n}`);
-          }}
-        />
-      )}
     </main>
-  );
-}
-
-function NombreCliente({ alCerrar, alElegir }: { alCerrar: () => void; alElegir: (nombre: string) => void }) {
-  const [nombre, setNombre] = useState("");
-  const limpio = nombre.trim().slice(0, 30);
-  return (
-    <Modal titulo="Para llevar" alCerrar={alCerrar}>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (limpio) alElegir(limpio);
-        }}
-      >
-        <label htmlFor="cliente" className="block text-tierra-suave">
-          Nombre del cliente (para llamarlo cuando esté listo):
-        </label>
-        <input
-          id="cliente"
-          autoFocus
-          value={nombre}
-          onChange={(e) => setNombre(e.target.value)}
-          autoCapitalize="words"
-          maxLength={30}
-          placeholder="Ej.: Sr. Ramos"
-          className="mt-3 h-14 w-full rounded-2xl border-2 border-linea bg-white px-4 text-lg outline-none focus:border-madera"
-        />
-        <button type="submit" disabled={!limpio} className="boton mt-4 w-full bg-madera text-lg text-maiz">
-          Continuar
-        </button>
-      </form>
-    </Modal>
   );
 }

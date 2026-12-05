@@ -85,7 +85,7 @@ export function CobrarMesa({ mesa, pedidos, alCerrar, alCobrar, alAnular }: Prop
           {delivery.foto && <MiniaturaFoto url={delivery.foto} className="h-24 w-20 shrink-0" />}
           <div className="min-w-0">
             <p className="font-semibold">
-              {delivery.cliente}
+              {delivery.cliente || "Sin nombre"}
               {delivery.telefono && ` · ${delivery.telefono}`}
             </p>
             {delivery.direccion && <p className="text-tierra-suave">{delivery.direccion}</p>}

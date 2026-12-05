@@ -22,6 +22,29 @@ export const textoPago: Record<FormaPago, string> = {
   efectivo: "Paga en efectivo",
 };
 
+/** Un delivery recién abierto, todavía sin datos del cliente. */
+export function deliveryVacio(): Delivery {
+  return {
+    cliente: "",
+    telefono: "",
+    direccion: "",
+    referencia: "",
+    zona: "",
+    envio: 0,
+    pago: "efectivo",
+    paga_con: null,
+    repartidor: "",
+    foto: null,
+    salio_en: null,
+    entregado_en: null,
+  };
+}
+
+/** ¿Ya tiene lo necesario para salir? (nombre, teléfono, dirección y zona) */
+export function datosCompletos(d: Delivery | null | undefined): boolean {
+  return !!d && !!d.cliente.trim() && d.telefono.replace(/\D/g, "").length >= 6 && !!d.direccion.trim() && !!d.zona;
+}
+
 export function etapaDe(pedidos: Pedido[]): EtapaDelivery {
   if (pedidos.some((p) => p.estado === "pendiente" || p.estado === "preparando")) return "cocina";
   if (pedidos.some((p) => p.estado === "listo")) return "listo";
