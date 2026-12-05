@@ -33,6 +33,8 @@ create table if not exists public.suscripciones (
   primary key (endpoint, rol)
 );
 alter table public.suscripciones enable row level security; -- sin políticas: solo las funciones de abajo
+revoke all on table public.suscripciones from anon, authenticated;
+grant select, delete on table public.suscripciones to service_role; -- la función `avisar`
 
 create or replace function public.guardar_suscripcion(p_endpoint text, p_p256dh text, p_auth text, p_rol text, p_nombre text)
 returns text
