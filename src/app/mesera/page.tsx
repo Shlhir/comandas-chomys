@@ -6,15 +6,32 @@ import { BotonSonido } from "@/components/BotonSonido";
 import { BotonAvisos } from "@/components/BotonAvisos";
 import { Cabecera } from "@/components/Cabecera";
 import { Icono } from "@/components/Icono";
-import { ArmarPedido } from "@/components/mesera/ArmarPedido";
+import { ArmarPedido, moverBorrador } from "@/components/mesera/ArmarPedido";
 import { Mesas } from "@/components/mesera/Mesas";
 import { PedirNombre } from "@/components/mesera/PedirNombre";
 import { sonarPedidoListo } from "@/lib/sonido";
 import { useGuardado } from "@/lib/useGuardado";
 import { usePedidos } from "@/lib/usePedidos";
 import { useCarta } from "@/lib/carta";
-import { CLAVE_ENVIO, contarProductos, cuentaAbierta } from "@/lib/formato";
-import type { Delivery, Linea } from "@/lib/tipos";
+import { deliveryVacio } from "@/lib/delivery";
+import {
+  armarMesa,
+  CLAVE_ENVIO,
+  clienteDeMesa,
+  contarProductos,
+  cuentaAbierta,
+  esDelivery,
+  numeroDeMesa,
+  PREFIJO_DELIVERY,
+  PREFIJO_LLEVAR,
+  siguienteNumero,
+} from "@/lib/formato";
+import type { Delivery, Linea, Pedido } from "@/lib/tipos";
+
+/** La línea del costo de envío de un delivery. */
+function lineaEnvio(d: Delivery): Linea {
+  return { clave: CLAVE_ENVIO, nombre: `Envío · ${d.zona}`, precio: d.envio, cantidad: 1, nota: "", cocina: false };
+}
 
 export default function PantallaMesera() {
   const [nombre, guardarNombre] = useGuardado("comandas-chomys:mesera");
@@ -23,6 +40,8 @@ export default function PantallaMesera() {
   const [mesaActiva, setMesaActiva] = useState<string | null>(null);
   /** Datos del cliente de un delivery nuevo (todavía sin pedidos enviados). */
   const [deliveryNuevo, setDeliveryNuevo] = useState<Delivery | null>(null);
+  /** true = la mesa activa es un "para llevar" o delivery recién abierto: su número aún no está guardado. */
+  const [numeroProvisional, setNumeroProvisional] = useState(false);
   const { avisos, avisar } = useAvisos();
   const { categorias: carta, zonas } = useCarta();
 
@@ -42,6 +61,84 @@ export default function PantallaMesera() {
   // Delivery de la mesa activa: el de sus pedidos ya enviados o el recién anotado.
   const deliveryActivo =
     (mesaActiva && pedidos.find((p) => p.mesa === mesaActiva && cuentaAbierta(p) && p.delivery)?.delivery) || deliveryNuevo;
+
+  const abiertosDe = (mesa: string) => pedidos.filter((p) => p.mesa === mesa && cuentaAbierta(p));
+
+  function abrirNuevo(tipo: "llevar" | "delivery") {
+    const prefijo = tipo === "llevar" ? PREFIJO_LLEVAR : PREFIJO_DELIVERY;
+    setDeliveryNuevo(tipo === "delivery" ? deliveryVacio() : null);
+    setNumeroProvisional(true);
+    setMesaActiva(armarMesa(prefijo, siguienteNumero(pedidos, prefijo)));
+  }
+
+  function cerrarMesa() {
+    setMesaActiva(null);
+    setDeliveryNuevo(null);
+    setNumeroProvisional(false);
+  }
+
+  /**
+   * Nombre final de un "para llevar" o delivery con el nombre del cliente. Si
+   * el número provisional ya lo tomó otro celular, se usa el siguiente libre.
+   */
+  function mesaConNombre(mesa: string, nombre: string): string {
+    const numero = numeroDeMesa(mesa);
+    if (numero === null) return mesa; // nombres antiguos ("Llevar · Juan") se quedan como están
+    const prefijo = esDelivery(mesa) ? PREFIJO_DELIVERY : PREFIJO_LLEVAR;
+    const ocupado = numeroProvisional && pedidos.some((p) => p.mesa.startsWith(prefijo) && numeroDeMesa(p.mesa) === numero);
+    return armarMesa(prefijo, ocupado ? siguienteNumero(pedidos, prefijo) : numero, nombre);
+  }
+
+  /** Cambia el nombre de la mesa activa en sus pedidos ya enviados (y en el borrador). */
+  async function renombrar(nueva: string, extra?: (p: Pedido) => Partial<Pedido>) {
+    const vieja = mesaActiva!;
+    const lista = abiertosDe(vieja);
+    for (const p of lista) {
+      const cambios = { ...(nueva !== vieja ? { mesa: nueva } : {}), ...extra?.(p) };
+      if (Object.keys(cambios).length) await actualizar(p.id, cambios);
+    }
+    moverBorrador(vieja, nueva);
+    setMesaActiva(nueva);
+  }
+
+  async function ponerNombre(nombre: string) {
+    try {
+      await renombrar(mesaConNombre(mesaActiva!, nombre));
+    } catch {
+      avisar("No se pudo guardar el nombre. Revisa la conexión.", "error");
+    }
+  }
+
+  async function guardarDatos(d: Delivery) {
+    const vieja = mesaActiva!;
+    const lista = abiertosDe(vieja);
+    const nueva = mesaConNombre(vieja, d.cliente);
+    if (!lista.length) {
+      // Todavía no se envió nada: los datos se guardan con el primer pedido.
+      setDeliveryNuevo(d);
+      moverBorrador(vieja, nueva);
+      setMesaActiva(nueva);
+      return;
+    }
+    // El envío va una sola vez: se corrige donde ya está o se suma al primer pedido.
+    const conEnvio = lista.find((p) => p.lineas.some((l) => l.clave === CLAVE_ENVIO)) ?? (d.zona ? lista[0] : undefined);
+    try {
+      await renombrar(nueva, (p) => {
+        const cambios: Partial<Pedido> = {
+          // Repartidor, foto tomada en la calle y horas se respetan.
+          delivery: { ...d, repartidor: p.delivery?.repartidor ?? "", salio_en: p.delivery?.salio_en ?? null, entregado_en: p.delivery?.entregado_en ?? null },
+        };
+        if (p === conEnvio) {
+          const sinEnvio = p.lineas.filter((l) => l.clave !== CLAVE_ENVIO);
+          cambios.lineas = d.zona ? [...sinEnvio, lineaEnvio(d)] : sinEnvio;
+        }
+        return cambios;
+      });
+      avisar("Datos del cliente guardados");
+    } catch {
+      avisar("No se pudieron guardar los datos. Revisa la conexión.", "error");
+    }
+  }
 
   async function entregar(id: string) {
     try {
@@ -114,24 +211,32 @@ export default function PantallaMesera() {
           carta={carta}
           pedidos={pedidos}
           delivery={deliveryActivo}
-          alVolver={() => {
-            setMesaActiva(null);
-            setDeliveryNuevo(null);
-          }}
-          alEnviar={async ({ cocina: lineasCocina, directas, nota }) => {
+          zonas={zonas}
+          alGuardarDatos={guardarDatos}
+          alPonerNombre={ponerNombre}
+          alVolver={cerrarMesa}
+          alEnviar={async ({ cocina: lineasCocina, directas, nota, cliente }) => {
             const mesera = nombre ?? "";
-            const yaTieneDelivery = pedidos.some((p) => p.mesa === mesaActiva && cuentaAbierta(p) && p.delivery);
             const delivery = deliveryActivo ?? null;
-            // El costo de envío entra una sola vez, con el primer pedido del delivery.
-            const envio: Linea[] =
-              delivery && !yaTieneDelivery
-                ? [{ clave: CLAVE_ENVIO, nombre: `Envío · ${delivery.zona}`, precio: delivery.envio, cantidad: 1, nota: "", cocina: false }]
-                : [];
+            const enviados = abiertosDe(mesaActiva);
+            // Nombre final: con el nombre del cliente (para llevar) o el de los datos (delivery).
+            const mesa = mesaConNombre(mesaActiva, delivery ? delivery.cliente : cliente || clienteDeMesa(mesaActiva));
+            if (mesa !== mesaActiva && enviados.length) {
+              try {
+                await renombrar(mesa);
+              } catch {
+                avisar("No se pudo enviar. Revisa la conexión e inténtalo otra vez.", "error", 6000);
+                return "error";
+              }
+            }
+            // El costo de envío entra una sola vez, cuando ya se sabe la zona.
+            const yaTieneEnvio = enviados.some((p) => p.lineas.some((l) => l.clave === CLAVE_ENVIO));
+            const envio: Linea[] = delivery?.zona && !yaTieneEnvio ? [lineaEnvio(delivery)] : [];
             const cocina = lineasCocina.length ? [...lineasCocina, ...envio] : lineasCocina;
             // 1) Lo de cocina (suena el timbre en cocina).
             if (cocina.length) {
               try {
-                await crear({ mesa: mesaActiva, mesera, lineas: cocina, nota, delivery });
+                await crear({ mesa, mesera, lineas: cocina, nota, delivery });
               } catch {
                 avisar("No se pudo enviar. Revisa la conexión e inténtalo otra vez.", "error", 6000);
                 return "error";
@@ -140,7 +245,7 @@ export default function PantallaMesera() {
             // 2) Bebidas de mesa: se guardan ya entregadas, solo suman a la cuenta.
             if (directas.length) {
               try {
-                await crear({ mesa: mesaActiva, mesera, lineas: directas, nota: cocina.length ? "" : nota, estado: "entregado" });
+                await crear({ mesa, mesera, lineas: directas, nota: cocina.length ? "" : nota, estado: "entregado" });
               } catch {
                 avisar(
                   cocina.length
@@ -154,13 +259,12 @@ export default function PantallaMesera() {
             }
             avisar(
               !cocina.length
-                ? `Bebidas sumadas a la cuenta de ${mesaActiva}`
+                ? `Bebidas sumadas a la cuenta de ${mesa}`
                 : directas.length
-                  ? `Pedido de ${mesaActiva} enviado a cocina. Bebidas sumadas a la cuenta`
-                  : `Pedido de ${mesaActiva} enviado a cocina`
+                  ? `Pedido de ${mesa} enviado a cocina. Bebidas sumadas a la cuenta`
+                  : `Pedido de ${mesa} enviado a cocina`
             );
-            setMesaActiva(null);
-            setDeliveryNuevo(null);
+            cerrarMesa();
             return "ok";
           }}
           alAnular={async (id) => {
@@ -173,15 +277,7 @@ export default function PantallaMesera() {
           }}
         />
       ) : (
-        <Mesas
-          pedidos={pedidos}
-          miNombre={nombre ?? ""}
-          zonas={zonas}
-          alElegir={(mesa, d) => {
-            setDeliveryNuevo(d ?? null);
-            setMesaActiva(mesa);
-          }}
-        />
+        <Mesas pedidos={pedidos} miNombre={nombre ?? ""} alElegir={setMesaActiva} alNuevo={abrirNuevo} />
       )}
 
       {(cambiandoNombre || (nombre === "" && !sinNombre)) && (

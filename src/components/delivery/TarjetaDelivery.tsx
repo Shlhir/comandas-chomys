@@ -1,7 +1,7 @@
 "use client";
 
 import { enlaceMapa, enlaceWhatsApp, vuelto, type CuentaDelivery } from "@/lib/delivery";
-import { CLAVE_ENVIO, formatoSoles, hora } from "@/lib/formato";
+import { CLAVE_ENVIO, formatoSoles, hora, PREFIJO_DELIVERY } from "@/lib/formato";
 import { Icono, type NombreIcono } from "../Icono";
 import { BotonFoto, MiniaturaFoto } from "./BotonFoto";
 
@@ -31,7 +31,7 @@ export function TarjetaDelivery({ cuenta: c, destacada = false, accion, alSoltar
     <article className={`animate-entrar overflow-hidden rounded-3xl bg-papel shadow-sm ${destacada ? "ring-2 ring-madera/30" : "opacity-90"}`}>
       <header className="flex items-start gap-3 px-4 pt-3">
         <div className="min-w-0 flex-1">
-          <h3 className="letrero text-2xl leading-tight break-words text-madera-oscura">{d.cliente}</h3>
+          <h3 className="letrero text-2xl leading-tight break-words text-madera-oscura">{d.cliente || c.mesa.replace(PREFIJO_DELIVERY, "")}</h3>
           <p className="text-sm text-tierra-suave">
             #{c.pedidos[0].numero} · {hora(c.pedidos[0].creado_en)} · {d.zona}
             {d.repartidor && ` · lo lleva ${d.repartidor}`}

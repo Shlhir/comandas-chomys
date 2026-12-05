@@ -68,9 +68,13 @@ update privado.seguridad set pin_hash = null, intentos_fallidos = 0, bloqueado_h
 
 > El archivo `src/data/menu.ts` ahora es solo la carta **inicial**: se usa en modo demo y como respaldo si un celular nunca pudo descargar la carta. Los cambios del día a día se hacen en `/carta`.
 
+## 2a. Para llevar
+
+Toca **Nuevo para llevar** y anota el pedido: recibe un número del día (**#1, #2…**). El nombre del cliente es opcional: se escribe al enviar o después con **Poner nombre**. Si no lo dan, cocina y caja lo ven como «Llevar · #7».
+
 ## 2b. Delivery
 
-1. **Anotar:** en `/mesera` toca **Nuevo delivery**, llena cliente, teléfono, dirección, zona y cómo paga, y luego elige los productos. El costo de envío de la zona se suma solo.
+1. **Anotar:** en `/mesera` toca **Nuevo delivery** y elige los productos. Los datos del cliente (nombre, teléfono, dirección, zona y cómo paga) se llenan tocando la franja **Datos del cliente**, antes o después, incluso cuando ya se envió a cocina. Mientras falten, el delivery dice **Sin datos** y el repartidor no puede llevarlo. El costo de envío se suma solo al elegir la zona.
 2. **Cocina** lo ve con la etiqueta **DELIVERY** y las bebidas en «para empacar». Cuando lo marca **¡Listo!**, suena en `/delivery`.
 3. **Repartidor:** abre `/delivery` en su celular, escribe su nombre una vez y toca **Empezar turno**. Toca **Lo llevo yo**, usa **Mapa / Llamar / WhatsApp**, cobra (ve el vuelto si es efectivo), toma la **foto del Yape** si corresponde y toca **Entregado**.
 4. **Caja → Delivery:** cuadre por repartidor (efectivo por entregar, Yape, envíos). **Recibir efectivo** o **Cobrar** cierra la cuenta.

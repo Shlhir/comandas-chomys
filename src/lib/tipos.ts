@@ -51,7 +51,7 @@ export type Pedido = {
   numero: number;
   creado_en: string;
   actualizado_en: string;
-  /** "Mesa 4" o "Llevar · Juan". */
+  /** "Mesa 4", "Llevar · #7 · Juan" o "Delivery · #3 · Carmen" (el nombre es opcional). */
   mesa: string;
   mesera: string;
   lineas: Linea[];
@@ -70,6 +70,7 @@ export type NuevoPedido = Pick<Pedido, "mesa" | "mesera" | "lineas" | "nota"> & 
   estado?: "pendiente" | "entregado";
 };
 
-export type CambiosPedido = Partial<Pick<Pedido, "estado" | "pagado" | "pagado_en" | "metodo_pago" | "delivery">>;
+/** `mesa` y `lineas` solo cambian al poner el nombre o los datos del cliente después. */
+export type CambiosPedido = Partial<Pick<Pedido, "estado" | "pagado" | "pagado_en" | "metodo_pago" | "delivery" | "mesa" | "lineas">>;
 
 export type EstadoConexion = "conectando" | "conectado" | "sin-conexion";

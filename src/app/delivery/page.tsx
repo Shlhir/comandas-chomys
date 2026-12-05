@@ -8,7 +8,7 @@ import { Cabecera } from "@/components/Cabecera";
 import { Icono } from "@/components/Icono";
 import { TarjetaDelivery } from "@/components/delivery/TarjetaDelivery";
 import { PedirNombre } from "@/components/mesera/PedirNombre";
-import { cuentasDelivery, type CuentaDelivery } from "@/lib/delivery";
+import { cuentasDelivery, datosCompletos, type CuentaDelivery } from "@/lib/delivery";
 import { sonarDeliveryListo } from "@/lib/sonido";
 import type { Delivery, Estado } from "@/lib/tipos";
 import { useGuardado } from "@/lib/useGuardado";
@@ -92,10 +92,11 @@ export default function PantallaDelivery() {
               cuenta={c}
               destacada
               accion={{
-                texto: "Lo llevo yo",
+                texto: datosCompletos(c.delivery) ? "Lo llevo yo" : "Faltan datos del cliente",
                 icono: "moto",
-                estilo: "bg-hoja text-white",
+                estilo: datosCompletos(c.delivery) ? "bg-hoja text-white" : "bg-brasa-clara text-brasa",
                 alTocar: async () => {
+                  if (!datosCompletos(c.delivery)) return avisar("Pide a quien anotó el pedido que complete teléfono y dirección en Mesera.", "error", 6000);
                   if (!yo) return setCambiandoNombre(true);
                   const ok = await cambiar(c, ["listo"], "en_camino", { repartidor: yo, salio_en: new Date().toISOString() });
                   if (ok) avisar(`${c.mesa}: en camino`);

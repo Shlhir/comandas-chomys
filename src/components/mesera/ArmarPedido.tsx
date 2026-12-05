@@ -4,9 +4,24 @@ import { nuevoId } from "@/lib/id";
 import { useMemo, useState } from "react";
 import { ajustes } from "@/data/ajustes";
 import { opcionesPorCategoria, type Categoria, type Opcion } from "@/data/menu";
-import { contarProductos, cuentaAbierta, esParaLlevar, esSoloBebidas, formatoSoles, hora, totalLineas, totalPedidos } from "@/lib/formato";
-import { textoPago } from "@/lib/delivery";
+import type { Zona } from "@/lib/carta";
+import {
+  CLAVE_ENVIO,
+  clienteDeMesa,
+  contarProductos,
+  cuentaAbierta,
+  esDelivery,
+  esParaLlevar,
+  esSoloBebidas,
+  formatoSoles,
+  hora,
+  numeroDeMesa,
+  totalLineas,
+  totalPedidos,
+} from "@/lib/formato";
+import { datosCompletos, textoPago } from "@/lib/delivery";
 import type { Delivery, Linea, Pedido } from "@/lib/tipos";
+import { FormularioDelivery } from "../delivery/FormularioDelivery";
 import { Icono } from "../Icono";
 import { Modal } from "../Modal";
 import { ChipEstado } from "../ChipEstado";
@@ -18,13 +33,21 @@ type LineaBorrador = Linea & { uid: string; categoria: string; cocina: boolean }
  * - cocina: lo que cocina tiene que preparar (o empacar, si es para llevar).
  * - directas: bebidas de una mesa, que solo se suman a la cuenta.
  */
-export type Envio = { cocina: Linea[]; directas: Linea[]; nota: string };
+export type Envio = { cocina: Linea[]; directas: Linea[]; nota: string; /** Nombre del cliente para llevar (opcional). */ cliente: string };
 /** ok | error (no se guardó nada) | parcial (cocina sí, bebidas no). */
 export type ResultadoEnvio = "ok" | "error" | "parcial";
 type Borrador = { lineas: LineaBorrador[]; nota: string };
 
 /** Pedidos a medio anotar de cada mesa: si la mesera sale y vuelve, no se pierden. */
 const borradores = new Map<string, Borrador>();
+
+/** Si la mesa cambia de nombre (se puso el nombre del cliente), su borrador la sigue. */
+export function moverBorrador(de: string, a: string) {
+  const b = borradores.get(de);
+  if (!b || de === a) return;
+  borradores.set(a, b);
+  borradores.delete(de);
+}
 
 type Props = {
   mesa: string;
@@ -33,12 +56,17 @@ type Props = {
   pedidos: Pedido[];
   /** Datos del cliente si es un delivery. */
   delivery?: Delivery | null;
+  zonas: Zona[];
+  /** Guarda los datos del cliente de un delivery (antes o después de enviar). */
+  alGuardarDatos: (d: Delivery) => Promise<void>;
+  /** Pone o cambia el nombre del cliente de un pedido para llevar. */
+  alPonerNombre: (nombre: string) => Promise<void>;
   alVolver: () => void;
   alEnviar: (envio: Envio) => Promise<ResultadoEnvio>;
   alAnular: (id: string) => Promise<void>;
 };
 
-export function ArmarPedido({ mesa, carta, pedidos, delivery, alVolver, alEnviar, alAnular }: Props) {
+export function ArmarPedido({ mesa, carta, pedidos, delivery, zonas, alGuardarDatos, alPonerNombre, alVolver, alEnviar, alAnular }: Props) {
   const categorias = useMemo(() => opcionesPorCategoria(carta), [carta]);
   const [borrador, setBorradorEstado] = useState<Borrador>(() => borradores.get(mesa) ?? { lineas: [], nota: "" });
   const [categoriaElegida, setCategoria] = useState<string | undefined>(undefined);
@@ -47,12 +75,18 @@ export function ArmarPedido({ mesa, carta, pedidos, delivery, alVolver, alEnviar
   const [revisando, setRevisando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [porAnular, setPorAnular] = useState<Pedido | null>(null);
+  const [editandoDatos, setEditandoDatos] = useState(false);
+  const [editandoNombre, setEditandoNombre] = useState(false);
+  const [cliente, setCliente] = useState(() => clienteDeMesa(mesa));
 
   const enviados = useMemo(() => pedidos.filter((p) => p.mesa === mesa && cuentaAbierta(p)), [pedidos, mesa]);
   const cuenta = totalPedidos(enviados);
   const { total, sinPrecio } = totalLineas(borrador.lineas);
   const cantidad = contarProductos(borrador.lineas);
   const llevar = esParaLlevar(mesa);
+  /** Para llevar (no delivery) con número del día: el nombre del cliente es opcional. */
+  const llevarConNumero = llevar && !esDelivery(mesa) && numeroDeMesa(mesa) !== null;
+  const yaTieneEnvio = enviados.some((p) => p.lineas.some((l) => l.clave === CLAVE_ENVIO));
   const hayBebidas = borrador.lineas.some((l) => !l.cocina);
   // En mesa, si todo son bebidas, no se avisa a cocina: solo se suma a la cuenta.
   const soloCuenta = !llevar && borrador.lineas.length > 0 && !borrador.lineas.some((l) => l.cocina);
@@ -114,6 +148,7 @@ export function ArmarPedido({ mesa, carta, pedidos, delivery, alVolver, alEnviar
       cocina: deCocina.map(aLinea),
       directas: directas.map(aLinea),
       nota: borrador.nota.trim(),
+      cliente: cliente.trim(),
     });
     setEnviando(false);
     if (resultado === "ok") {
@@ -145,22 +180,48 @@ export function ArmarPedido({ mesa, carta, pedidos, delivery, alVolver, alEnviar
       </div>
 
       {delivery && (
-        <section aria-label="Datos del delivery" className="mt-3 flex gap-3 rounded-3xl bg-tierra p-3 text-maiz shadow-sm">
-          <Icono nombre="moto" className="mt-0.5 size-6 shrink-0 text-pollito" />
-          <div className="min-w-0 text-sm">
-            <p className="font-semibold">
-              {delivery.cliente} · {delivery.telefono}
-            </p>
-            <p className="opacity-85">
-              {delivery.direccion}
-              {delivery.referencia && ` (${delivery.referencia})`}
-            </p>
-            <p className="mt-1 opacity-85">
-              {delivery.zona} · envío {formatoSoles(delivery.envio)} · {textoPago[delivery.pago]}
-              {delivery.pago === "efectivo" && delivery.paga_con !== null && ` con ${formatoSoles(delivery.paga_con)}`}
-            </p>
+        <button
+          type="button"
+          onClick={() => setEditandoDatos(true)}
+          aria-label="Datos del cliente: tocar para llenar o cambiar"
+          className={`mt-3 flex w-full gap-3 rounded-3xl p-3 text-left shadow-sm transition active:scale-[0.99] ${
+            datosCompletos(delivery) ? "bg-tierra text-maiz" : "border-2 border-brasa bg-brasa-clara text-tierra"
+          }`}
+        >
+          <Icono nombre="moto" className={`mt-0.5 size-6 shrink-0 ${datosCompletos(delivery) ? "text-pollito" : "text-brasa"}`} />
+          <div className="min-w-0 flex-1 text-sm">
+            {!datosCompletos(delivery) && <p className="font-bold text-brasa">Faltan datos del cliente · toca para llenarlos</p>}
+            {(delivery.cliente || delivery.telefono) && (
+              <p className="font-semibold">{[delivery.cliente, delivery.telefono].filter(Boolean).join(" · ")}</p>
+            )}
+            {delivery.direccion && (
+              <p className="opacity-85">
+                {delivery.direccion}
+                {delivery.referencia && ` (${delivery.referencia})`}
+              </p>
+            )}
+            {delivery.zona && (
+              <p className="mt-1 opacity-85">
+                {delivery.zona} · envío {formatoSoles(delivery.envio)} · {textoPago[delivery.pago]}
+                {delivery.pago === "efectivo" && delivery.paga_con !== null && ` con ${formatoSoles(delivery.paga_con)}`}
+              </p>
+            )}
           </div>
-        </section>
+          <span className="self-center text-xs font-semibold underline opacity-80">{datosCompletos(delivery) ? "Cambiar" : "Llenar"}</span>
+        </button>
+      )}
+
+      {llevarConNumero && (
+        <div className="mt-3 flex items-center gap-3 rounded-3xl bg-papel p-3 shadow-sm">
+          <Icono nombre="bolsa" className="size-6 shrink-0 text-madera" />
+          <p className="min-w-0 flex-1 text-sm">
+            <span className="text-tierra-suave">Cliente: </span>
+            <strong>{clienteDeMesa(mesa) || "sin nombre"}</strong>
+          </p>
+          <button type="button" onClick={() => setEditandoNombre(true)} className="min-h-11 shrink-0 rounded-xl px-2 text-sm font-semibold text-madera underline">
+            {clienteDeMesa(mesa) ? "Cambiar" : "Poner nombre"}
+          </button>
+        </div>
       )}
 
       {enviados.length > 0 && (
@@ -268,10 +329,28 @@ export function ArmarPedido({ mesa, carta, pedidos, delivery, alVolver, alEnviar
                     : "Las bebidas se suman a la cuenta sin pasar por cocina."}
                 </p>
               )}
-              {delivery && enviados.length === 0 && (
+              {delivery && delivery.zona && !yaTieneEnvio && (
                 <p className="mb-2 text-sm text-tierra-suave">
                   Se suma el envío ({delivery.zona}): <strong className="cifras">{formatoSoles(delivery.envio)}</strong>
                 </p>
+              )}
+              {delivery && !datosCompletos(delivery) && (
+                <p className="mb-2 text-sm font-semibold text-brasa">
+                  Faltan datos del cliente: cocina igual lo recibe. Complétalos antes de que salga el repartidor.
+                </p>
+              )}
+              {llevarConNumero && (
+                <label className="mb-3 block text-sm font-semibold text-tierra-suave">
+                  Nombre del cliente (opcional)
+                  <input
+                    value={cliente}
+                    onChange={(e) => setCliente(e.target.value.slice(0, 30))}
+                    autoCapitalize="words"
+                    maxLength={30}
+                    placeholder={`Si no lo dice, queda como #${numeroDeMesa(mesa)}`}
+                    className="mt-1 h-12 w-full rounded-xl border-2 border-linea bg-white px-3 text-base font-normal text-tierra outline-none focus:border-madera"
+                  />
+                </label>
               )}
               {sinPrecio > 0 && (
                 <p className="mb-2 text-sm text-brasa">
@@ -318,6 +397,30 @@ export function ArmarPedido({ mesa, carta, pedidos, delivery, alVolver, alEnviar
             </>
           )}
         </Modal>
+      )}
+
+      {editandoDatos && delivery && (
+        <FormularioDelivery
+          zonas={zonas}
+          inicial={delivery}
+          alCerrar={() => setEditandoDatos(false)}
+          alGuardar={async (d) => {
+            setEditandoDatos(false);
+            await alGuardarDatos(d);
+          }}
+        />
+      )}
+
+      {editandoNombre && (
+        <NombreCliente
+          actual={clienteDeMesa(mesa)}
+          numero={numeroDeMesa(mesa) ?? 0}
+          alCerrar={() => setEditandoNombre(false)}
+          alGuardar={async (n) => {
+            setEditandoNombre(false);
+            await alPonerNombre(n);
+          }}
+        />
       )}
 
       {porAnular && (
@@ -418,5 +521,37 @@ function LineaEditable({ linea, alCambiar }: { linea: LineaBorrador; alCambiar: 
         className="mt-2 h-11 w-full rounded-xl border border-linea bg-papel px-3 text-sm outline-none focus:border-madera"
       />
     </li>
+  );
+}
+
+/** Poner o cambiar el nombre del cliente de un pedido para llevar. */
+function NombreCliente({ actual, numero, alCerrar, alGuardar }: { actual: string; numero: number; alCerrar: () => void; alGuardar: (nombre: string) => void }) {
+  const [nombre, setNombre] = useState(actual);
+  return (
+    <Modal titulo={`Para llevar #${numero}`} alCerrar={alCerrar}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          alGuardar(nombre.trim().slice(0, 30));
+        }}
+      >
+        <label htmlFor="nombre-cliente" className="block text-tierra-suave">
+          Nombre del cliente (para llamarlo cuando esté listo):
+        </label>
+        <input
+          id="nombre-cliente"
+          autoFocus
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value)}
+          autoCapitalize="words"
+          maxLength={30}
+          placeholder="Ej.: Sr. Ramos"
+          className="mt-3 h-14 w-full rounded-2xl border-2 border-linea bg-white px-4 text-lg outline-none focus:border-madera"
+        />
+        <button type="submit" className="boton mt-4 w-full bg-madera text-lg text-maiz">
+          Guardar
+        </button>
+      </form>
+    </Modal>
   );
 }

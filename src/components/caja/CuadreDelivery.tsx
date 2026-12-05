@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { cuentasDelivery, textoPago, type CuentaDelivery, type EtapaDelivery } from "@/lib/delivery";
-import { formatoSoles } from "@/lib/formato";
+import { formatoSoles, PREFIJO_DELIVERY } from "@/lib/formato";
 import type { Pedido } from "@/lib/tipos";
 import { MiniaturaFoto } from "../delivery/BotonFoto";
 import { Icono } from "../Icono";
@@ -82,7 +82,7 @@ export function CuadreDelivery({ pedidos, alAbrir }: { pedidos: Pedido[]; alAbri
                   </span>
                 )}
                 <div className="min-w-0 flex-1 text-sm">
-                  <p className="truncate font-semibold">{c.delivery.cliente}</p>
+                  <p className="truncate font-semibold">{c.mesa.replace(PREFIJO_DELIVERY, "")}</p>
                   <p className="text-tierra-suave">
                     {textoEtapa[c.etapa]} · {textoPago[c.delivery.pago]}
                   </p>

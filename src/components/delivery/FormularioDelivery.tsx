@@ -10,8 +10,10 @@ import { BotonFoto, MiniaturaFoto } from "./BotonFoto";
 
 type Props = {
   zonas: Zona[];
+  /** Los datos que ya se anotaron (se pueden completar en cualquier momento). */
+  inicial: Delivery;
   alCerrar: () => void;
-  alContinuar: (d: Delivery) => void;
+  alGuardar: (d: Delivery) => void;
 };
 
 const OTRA = "__otra__";
@@ -25,60 +27,68 @@ function leerMonto(texto: string): number | null {
 const campo = "mt-1 h-12 w-full rounded-xl border-2 border-linea bg-white px-3 text-base outline-none focus:border-madera";
 const etiqueta = "mt-3 block text-sm font-semibold text-tierra-suave";
 
-/** Datos del cliente de un delivery: se piden una vez, antes de elegir los productos. */
-export function FormularioDelivery({ zonas, alCerrar, alContinuar }: Props) {
-  const [cliente, setCliente] = useState("");
-  const [telefono, setTelefono] = useState("");
-  const [direccion, setDireccion] = useState("");
-  const [referencia, setReferencia] = useState("");
-  const [zonaId, setZonaId] = useState(zonas[0]?.id ?? OTRA);
-  const [otroMonto, setOtroMonto] = useState("");
-  const [pago, setPago] = useState<FormaPago>("efectivo");
-  const [pagaCon, setPagaCon] = useState("");
-  const [foto, setFoto] = useState<string | null>(null);
+/**
+ * Datos del cliente de un delivery. Se pueden llenar antes o después de elegir
+ * los productos, y por partes: lo que falte se ve como "Faltan datos".
+ */
+export function FormularioDelivery({ zonas, inicial, alCerrar, alGuardar }: Props) {
+  const zonaInicial = zonas.find((z) => z.nombre === inicial.zona);
+  const [cliente, setCliente] = useState(inicial.cliente);
+  const [telefono, setTelefono] = useState(inicial.telefono);
+  const [direccion, setDireccion] = useState(inicial.direccion);
+  const [referencia, setReferencia] = useState(inicial.referencia);
+  const [zonaId, setZonaId] = useState(zonaInicial?.id ?? (inicial.zona ? OTRA : ""));
+  const [otroMonto, setOtroMonto] = useState(inicial.zona && !zonaInicial ? String(inicial.envio) : "");
+  const [pago, setPago] = useState<FormaPago>(inicial.pago);
+  const [pagaCon, setPagaCon] = useState(inicial.paga_con === null ? "" : String(inicial.paga_con));
+  const [foto, setFoto] = useState<string | null>(inicial.foto);
   const [error, setError] = useState<string | null>(null);
 
   const zona = zonas.find((z) => z.id === zonaId);
-  const envio = zona ? zona.precio : leerMonto(otroMonto);
-  const listo = cliente.trim() && telefono.replace(/\D/g, "").length >= 6 && direccion.trim() && envio !== null;
+  const envio = zona ? zona.precio : zonaId === OTRA ? leerMonto(otroMonto) : 0;
+  const faltan = [
+    !cliente.trim() && "nombre",
+    telefono.replace(/\D/g, "").length < 6 && "teléfono",
+    !direccion.trim() && "dirección",
+    !zonaId && "zona",
+  ].filter(Boolean);
 
   return (
-    <Modal titulo="Nuevo delivery" alCerrar={alCerrar} ancho="lg">
+    <Modal titulo="Datos del cliente" alCerrar={alCerrar} ancho="lg">
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!listo || envio === null) {
-            setError("Completa nombre, teléfono, dirección y el costo de envío.");
+          if (envio === null) {
+            setError("Escribe el costo de envío (solo números, ej.: 5).");
             return;
           }
-          alContinuar({
+          alGuardar({
+            ...inicial,
             cliente: cliente.trim().slice(0, 30),
             telefono: telefono.trim().slice(0, 20),
             direccion: direccion.trim().slice(0, 140),
             referencia: referencia.trim().slice(0, 140),
-            zona: zona?.nombre ?? "Otra zona",
+            zona: zona?.nombre ?? (zonaId === OTRA ? "Otra zona" : ""),
             envio,
             pago,
             paga_con: pago === "efectivo" ? leerMonto(pagaCon) : null,
-            repartidor: "",
-            foto: pago === "pagado" ? foto : null,
-            salio_en: null,
-            entregado_en: null,
+            foto: pago === "efectivo" ? null : foto,
           });
         }}
       >
+        <p className="text-sm text-tierra-suave">Llena lo que el cliente ya te dio. Puedes volver a completarlo cuando quieras.</p>
         <div className="grid gap-x-3 sm:grid-cols-2">
           <label className={etiqueta}>
-            Nombre del cliente *
+            Nombre del cliente
             <input value={cliente} onChange={(e) => setCliente(e.target.value)} maxLength={30} autoCapitalize="words" autoFocus className={campo} placeholder="Ej.: Sra. Carmen" />
           </label>
           <label className={etiqueta}>
-            Teléfono *
+            Teléfono
             <input value={telefono} onChange={(e) => setTelefono(e.target.value)} maxLength={20} type="tel" inputMode="tel" className={campo} placeholder="Ej.: 987 654 321" />
           </label>
         </div>
         <label className={etiqueta}>
-          Dirección *
+          Dirección
           <input value={direccion} onChange={(e) => setDireccion(e.target.value)} maxLength={140} className={campo} placeholder="Ej.: Jr. Los Pinos 123" />
         </label>
         <label className={etiqueta}>
@@ -87,7 +97,7 @@ export function FormularioDelivery({ zonas, alCerrar, alContinuar }: Props) {
         </label>
 
         <fieldset className="mt-4">
-          <legend className="text-sm font-semibold text-tierra-suave">Zona (costo de envío) *</legend>
+          <legend className="text-sm font-semibold text-tierra-suave">Zona (costo de envío)</legend>
           <div className="mt-1 flex flex-wrap gap-2">
             {[...zonas.map((z) => ({ id: z.id, texto: `${z.nombre} · ${formatoSoles(z.precio)}` })), { id: OTRA, texto: "Otro monto" }].map((o) => (
               <label
@@ -113,7 +123,7 @@ export function FormularioDelivery({ zonas, alCerrar, alContinuar }: Props) {
         </fieldset>
 
         <fieldset className="mt-4">
-          <legend className="text-sm font-semibold text-tierra-suave">¿Cómo paga? *</legend>
+          <legend className="text-sm font-semibold text-tierra-suave">¿Cómo paga?</legend>
           <div className="mt-1 grid gap-2 sm:grid-cols-3">
             {(["efectivo", "yape", "pagado"] as const).map((f) => (
               <label
@@ -148,10 +158,10 @@ export function FormularioDelivery({ zonas, alCerrar, alContinuar }: Props) {
         </fieldset>
 
         <p className="mt-3 min-h-5 text-sm font-semibold text-brasa" aria-live="assertive">
-          {error}
+          {error ?? (faltan.length > 0 && `Faltan: ${faltan.join(", ")}. El repartidor no podrá llevarlo hasta completarlos.`)}
         </p>
-        <button type="submit" disabled={!listo} className="boton mt-1 h-14 w-full bg-madera text-lg text-maiz">
-          Elegir productos
+        <button type="submit" className="boton mt-1 h-14 w-full bg-madera text-lg text-maiz">
+          Guardar datos
         </button>
       </form>
     </Modal>
