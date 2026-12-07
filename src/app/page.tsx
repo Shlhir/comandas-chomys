@@ -76,7 +76,7 @@ export default function Inicio() {
             de este navegador. Para usarlo entre celulares, conecta Supabase (ver README).
           </p>
         ) : (
-          <p>Consejo: en cada celular, abre el menú del navegador y toca «Agregar a pantalla de inicio».</p>
+          <p> </p>
         )}
       </section>
     </main>
