@@ -31,6 +31,10 @@ header h1 { float: left; font-size: 24px; color: #ffc52e; }
 #conexion.mal { background: #c13a1b; }
 #columnas { display: -webkit-flex; display: flex; -webkit-align-items: flex-start; align-items: flex-start; padding: 6px; }
 .columna { -webkit-flex: 1; flex: 1; min-width: 0; padding: 0 4px; }
+.columna.ancha { -webkit-flex: 2; flex: 2; }
+.ancha .lista { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: flex-start; align-items: flex-start; margin: 0 -4px; }
+.ancha .tarjeta { width: -webkit-calc(50% - 8px); width: calc(50% - 8px); margin: 0 4px 10px; }
+.ancha .vacio { width: 100%; margin: 0 4px; }
 h2 { font-size: 18px; padding: 6px 10px; border-radius: 10px; margin-bottom: 8px; }
 .vacio { text-align: center; padding: 24px 6px; color: #a89878; border: 2px dashed #4a3a28; border-radius: 12px; }
 .tarjeta { background: #fffdf6; color: #3a2614; border-radius: 14px; margin-bottom: 10px; overflow: hidden; border: 4px solid #fffdf6; }
@@ -50,7 +54,6 @@ h2 { font-size: 18px; padding: 6px 10px; border-radius: 10px; margin-bottom: 8px
 .pie { font-size: 14px; color: #6b5236; margin-top: 6px; }
 button { display: block; width: 100%; border: 0; border-radius: 10px; font-family: inherit; font-weight: bold; -webkit-appearance: none; }
 .accion { font-size: 22px; padding: 16px 4px; }
-.pendiente .accion, h2.pendiente { background: #ffc52e; color: #3a2614; }
 .preparando .accion, h2.listo { background: #2e7d32; color: #fff; }
 h2.preparando { background: #7a4a22; color: #fff6dc; }
 .listo .accion { background: #eadfce; color: #3a2614; font-size: 17px; padding: 12px 4px; }
@@ -70,7 +73,6 @@ h2.preparando { background: #7a4a22; color: #fff6dc; }
   var CLAVE = __CLAVE__;
   var MINUTOS_ALERTA = __ALERTA__;
   var COLUMNAS = [
-    ["pendiente", "Nuevos", "Sin pedidos nuevos"],
     ["preparando", "Preparando", "Nada en preparación"],
     ["listo", "Listos", "Nada esperando"]
   ];
@@ -155,7 +157,7 @@ h2.preparando { background: #7a4a22; color: #fff6dc; }
   function mover(id, estado) {
     cambios++;
     conexion("Guardando", "");
-    pedir("PATCH", "pedidos?id=eq." + encodeURIComponent(id), { estado: estado }, function (datos) {
+    pedir("PATCH", "pedidos?estado=neq.anulado&id=eq." + encodeURIComponent(id), { estado: estado }, function (datos) {
       cambios++;
       if (!datos || !datos.length) {
         alert("No se pudo guardar. Revisa la conexión.");
@@ -179,10 +181,16 @@ h2.preparando { background: #7a4a22; color: #fff6dc; }
       (l.nota ? "<em>" + limpio(l.nota) + "</em>" : "") + "</div>";
   }
 
+  /* Los pedidos nuevos se muestran directo en "Preparando". En la base siguen
+     como "pendiente" para que la mesera todavía pueda anularlos. */
+  function columnaDe(p) {
+    return p.estado === "pendiente" ? "preparando" : p.estado;
+  }
+
   function tarjeta(p) {
     var ms = Date.now() - fecha(p.creado_en);
     var minutos = Math.max(0, Math.floor(ms / 60000));
-    var clase = "tarjeta " + p.estado;
+    var clase = "tarjeta " + columnaDe(p);
     if (p.estado !== "listo" && minutos >= MINUTOS_ALERTA) clase += " tarde";
     else if (p.estado === "pendiente" && ms < 30000) clase += " nueva";
 
@@ -204,8 +212,7 @@ h2.preparando { background: #7a4a22; color: #fff6dc; }
 
     var boton = "";
     var volver = "";
-    if (p.estado === "pendiente") boton = ["preparando", "Empezar"];
-    if (p.estado === "preparando") { boton = ["listo", "¡Listo!"]; volver = "pendiente"; }
+    if (columnaDe(p) === "preparando") boton = ["listo", "¡Listo!"];
     if (p.estado === "listo") {
       volver = "preparando";
       if (p.delivery) h += '<div class="pie"><b>Esperando al repartidor</b></div>';
@@ -225,10 +232,11 @@ h2.preparando { background: #7a4a22; color: #fff6dc; }
       var cuantos = 0;
       var lista = "";
       for (var i = 0; i < pedidos.length; i++) {
-        if (pedidos[i].estado === estado) { cuantos++; lista += tarjeta(pedidos[i]); }
+        if (columnaDe(pedidos[i]) === estado) { cuantos++; lista += tarjeta(pedidos[i]); }
       }
-      h += '<div class="columna"><h2 class="' + estado + '">' + COLUMNAS[c][1] + " " + cuantos + "</h2>" +
-        (lista || '<div class="vacio">' + COLUMNAS[c][2] + "</div>") + "</div>";
+      h += '<div class="columna' + (estado === "preparando" ? " ancha" : "") + '"><h2 class="' + estado + '">' +
+        COLUMNAS[c][1] + " " + cuantos + '</h2><div class="lista">' +
+        (lista || '<div class="vacio">' + COLUMNAS[c][2] + "</div>") + "</div></div>";
     }
     /* Solo se redibuja si algo cambió, para no "comerse" los toques. */
     if (h !== dibujado) {
