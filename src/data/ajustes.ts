@@ -31,11 +31,12 @@ export const ajustes = {
    * Las categorías que no aparezcan aquí usan la lista `otros`.
    */
   notasRapidas: {
-    pollos: ["Pecho", "Pierna", "Sin ensalada", "Sin cremas", "Papas aparte", "Bien dorado"],
-    promociones: ["Pecho", "Pierna", "Sin ensalada", "Sin cremas", "Gaseosa helada", "Gaseosa sin helar"],
-    mostros: ["Pecho", "Pierna", "Sin ensalada", "Sin cremas", "Chaufa aparte"],
-    bebidas: ["Helada", "Sin helar", "Con vasos"],
-    otros: ["Para llevar", "Aparte"],
+    pollos: ["Pecho", "Ala", "Pierna", "Entrepierna", "Sin ensalada"],
+    promociones: ["Pecho", "Pierna", "Sin ensalada", "Gaseosa helada", "Gaseosa sin helar"],
+    mostros: ["Pecho", "Ala", "Pierna", "Entrepierna", "Sin ensalada", "Chaufa aparte"],
+    bebidas: ["Helada", "Sin helar"],
+    Extras: [],
+    otros: ["Helada", "Sin helar"],
   } as Record<string, string[]>,
 
   /** En cocina, un pedido se pinta de rojo cuando lleva más de estos minutos. */
