@@ -35,7 +35,7 @@ export const ajustes = {
     promociones: ["Pecho", "Pierna", "Sin ensalada", "Gaseosa helada", "Gaseosa sin helar"],
     mostros: ["Pecho", "Ala", "Pierna", "Entrepierna", "Sin ensalada", "Chaufa aparte"],
     bebidas: ["Helada", "Sin helar"],
-    Extras: [],
+    extras: [],
     otros: ["Helada", "Sin helar"],
   } as Record<string, string[]>,
 
