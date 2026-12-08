@@ -29,6 +29,16 @@ header h1 { float: left; font-size: 24px; color: #ffc52e; }
 #conexion { float: right; font-size: 15px; font-weight: bold; padding: 5px 10px; border-radius: 14px; background: #6b5236; }
 #conexion.bien { background: #2e7d32; }
 #conexion.mal { background: #c13a1b; }
+#abrir { float: right; width: auto; margin-right: 10px; background: #ffc52e; color: #3a2614; font-size: 17px; padding: 5px 16px; }
+#panel { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(31,20,10,0.95); padding: 20px; z-index: 5; overflow: auto; }
+#caja { background: #fffdf6; color: #3a2614; border-radius: 14px; padding: 16px; max-width: 560px; margin: 0 auto; }
+#caja p { font-weight: bold; margin-bottom: 8px; }
+#texto { width: 100%; height: 90px; font-family: inherit; font-size: 22px; padding: 10px; border: 2px solid #b89a78; border-radius: 10px; margin-bottom: 12px; -webkit-appearance: none; }
+#para { overflow: hidden; margin-bottom: 6px; }
+#para button { float: left; width: auto; font-size: 18px; padding: 10px 18px; margin: 0 8px 8px 0; background: #eadfce; color: #3a2614; }
+#para button.elegida { background: #7a4a22; color: #fff6dc; }
+#enviar { background: #2e7d32; color: #fff; font-size: 22px; padding: 14px; }
+#cerrar { background: none; color: #6b5236; text-decoration: underline; font-size: 17px; padding: 14px 4px 2px; }
 #columnas { display: -webkit-flex; display: flex; -webkit-align-items: flex-start; align-items: flex-start; padding: 6px; }
 .columna { -webkit-flex: 1; flex: 1; min-width: 0; padding: 0 4px; }
 .columna.ancha { -webkit-flex: 2; flex: 2; }
@@ -64,7 +74,15 @@ h2.preparando { background: #7a4a22; color: #fff6dc; }
 </style>
 </head>
 <body>
-<header><h1>Cocina</h1><div id="conexion">Conectando</div></header>
+<header><h1>Cocina</h1><div id="conexion">Conectando</div><button type="button" id="abrir">Mensaje</button></header>
+<div id="panel"><div id="caja">
+<p>Mensaje para la mesera</p>
+<textarea id="texto" maxlength="200" placeholder="Escribe aquí..."></textarea>
+<p>¿Para quién?</p>
+<div id="para"></div>
+<button type="button" id="enviar">Enviar</button>
+<button type="button" id="cerrar">Cancelar</button>
+</div></div>
 <div id="columnas"></div>
 <div id="inicio"><button type="button" id="empezar">Empezar turno<small>Toca para activar el timbre</small></button></div>
 <script>
@@ -94,14 +112,14 @@ h2.preparando { background: #7a4a22; color: #fff6dc; }
     porId("conexion").className = clase;
   }
 
-  function pedir(metodo, ruta, cuerpo, listo) {
+  function pedir(metodo, ruta, cuerpo, listo, preferir) {
     var x = new XMLHttpRequest();
     x.open(metodo, URL_BASE + "/rest/v1/" + ruta);
     x.setRequestHeader("apikey", CLAVE);
     if (CLAVE.indexOf("eyJ") === 0) x.setRequestHeader("Authorization", "Bearer " + CLAVE);
     if (cuerpo) {
       x.setRequestHeader("Content-Type", "application/json");
-      x.setRequestHeader("Prefer", "return=representation");
+      x.setRequestHeader("Prefer", preferir || "return=representation");
     }
     x.timeout = 10000;
     x.onreadystatechange = function () {
@@ -268,6 +286,65 @@ h2.preparando { background: #7a4a22; color: #fff6dc; }
       nota(1319, r * 0.8 + 0.32, 0.35, 0.6);
     }
   }
+
+  var destino = "";
+  var meseras = {};
+
+  /* "" = todas. Los nombres salen de los pedidos que llegaron hoy. */
+  function dibujarPara() {
+    var nombres = [""].concat(Object.keys(meseras).sort());
+    var h = "";
+    for (var i = 0; i < nombres.length; i++) {
+      h += '<button type="button" data-para="' + limpio(nombres[i]) + '"' +
+        (nombres[i] === destino ? ' class="elegida"' : "") + ">" + (limpio(nombres[i]) || "Todas") + "</button>";
+    }
+    porId("para").innerHTML = h;
+  }
+
+  function cerrarPanel() {
+    porId("texto").blur();
+    porId("panel").style.display = "none";
+  }
+
+  porId("abrir").onclick = function () {
+    destino = "";
+    dibujarPara();
+    porId("panel").style.display = "block";
+    /* Los pedidos ya entregados también dicen quién está atendiendo hoy. */
+    pedir("GET", "pedidos?select=mesera&limit=200&order=numero.desc&creado_en=gte." +
+      encodeURIComponent(inicioDeHoy()) + "&numero=gt.-" + Date.now(), null, function (datos) {
+      if (!datos) return;
+      for (var i = 0; i < datos.length; i++) {
+        if (datos[i].mesera) meseras[datos[i].mesera] = true;
+      }
+      dibujarPara();
+    });
+  };
+
+  porId("cerrar").onclick = cerrarPanel;
+
+  porId("para").onclick = function (e) {
+    if (e.target.tagName !== "BUTTON") return;
+    destino = e.target.getAttribute("data-para");
+    dibujarPara();
+  };
+
+  porId("enviar").onclick = function () {
+    var boton = this;
+    var texto = porId("texto").value.trim();
+    if (!texto || boton.disabled) return;
+    boton.disabled = true;
+    pedir("POST", "mensajes", { texto: texto, para: destino }, function (datos, estado) {
+      boton.disabled = false;
+      if (estado !== 201) {
+        alert("No se pudo enviar (" + estado + ").");
+        return;
+      }
+      porId("texto").value = "";
+      cerrarPanel();
+      alert("Mensaje enviado");
+    }, "return=minimal");
+  };
 
   porId("empezar").onclick = function () {
     var Ctx = window.AudioContext || window.webkitAudioContext;
