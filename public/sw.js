@@ -18,7 +18,8 @@ self.addEventListener("push", (e) => {
       // (En iPhone siempre se muestra: si no, el sistema deja de mandar avisos.)
       const ventanas = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       const visible = ventanas.some((v) => v.visibilityState === "visible" && new URL(v.url).pathname === d.url);
-      if (visible && !esIOS) return;
+      // Los mensajes de cocina (d.siempre) se muestran aunque la pantalla esté abierta.
+      if (visible && !esIOS && !d.siempre) return;
       await self.registration.showNotification(d.title || "Comandas", {
         body: d.body || "",
         tag: d.tag,
