@@ -194,22 +194,12 @@ h2.preparando { background: #7a4a22; color: #fff6dc; }
     return new Date(String(texto).replace(/(\.\d{3})\d+/, "$1")).getTime();
   }
 
-  /* Suma las porciones de pollo: 3 de "1/4 de pollo" se lee "3/4 de pollo".
-     Los demás productos devuelven "" y se muestran con su cantidad. */
+  /* Junta la cantidad con la porción, sin simplificar: 2 de "1/4 de pollo" se
+     lee "2/4 de pollo" (igual con mostros y mostritos). Los demás productos
+     devuelven "" y se muestran con su cantidad. */
   function porcion(nombre, cantidad) {
-    /* Mostros: solo se suman las porciones, sin simplificar ("2/4 mostro"). */
-    var mostro = /^\s*1\/(\d+)\s+(mostr(o|ito))\s*$/i.exec(nombre);
-    if (mostro) return cantidad + "/" + mostro[1] + " " + mostro[2];
-    var m = /^\s*1\/(2|4|8)\s+(de\s+)?pollo\s*$/i.exec(nombre);
-    if (!m) return "";
-    var octavos = cantidad * (8 / Number(m[1]));
-    var enteros = Math.floor(octavos / 8);
-    var arriba = octavos % 8;
-    var abajo = 8;
-    while (arriba && arriba % 2 === 0) { arriba /= 2; abajo /= 2; }
-    var fraccion = arriba ? arriba + "/" + abajo : "";
-    if (!enteros) return fraccion + (abajo === 2 ? " pollo" : " de pollo");
-    return enteros + (enteros === 1 ? " pollo" : " pollos") + (fraccion ? " y " + fraccion : "");
+    var m = /^\s*1\/(\d+)\s+((?:de\s+)?pollo|mostro|mostrito)\s*$/i.exec(nombre);
+    return m ? cantidad + "/" + m[1] + " " + m[2] : "";
   }
 
   function lineaHtml(l) {
