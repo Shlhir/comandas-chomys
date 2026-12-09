@@ -55,8 +55,8 @@ h2 { font-size: 18px; padding: 6px 10px; border-radius: 10px; margin-bottom: 8px
 .titulo b { display: block; font-size: 22px; word-wrap: break-word; }
 .titulo span { font-size: 14px; font-weight: bold; }
 .cuerpo { padding: 8px 10px; word-wrap: break-word; }
-.linea { font-size: 19px; font-weight: bold; margin-bottom: 7px; }
-.linea i { font-style: normal; color: #7a4a22; font-size: 22px; margin-right: 5px; }
+.linea { font-size: 29px; line-height: 1.2; font-weight: bold; margin-bottom: 7px; }
+.linea i { font-style: normal; color: #7a4a22; font-size: 33px; margin-right: 5px; }
 .linea em { display: block; font-style: normal; font-size: 16px; background: #ffc52e; padding: 2px 7px; border-radius: 6px; margin-top: 2px; }
 .empacar { border: 2px dashed #b89a78; background: #fff6dc; border-radius: 10px; padding: 7px; }
 .empacar p { font-size: 13px; font-weight: bold; color: #7a4a22; margin-bottom: 5px; }
