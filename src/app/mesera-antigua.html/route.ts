@@ -22,6 +22,8 @@ const PAGINA = String.raw`<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Mesera Chomy's</title>
+<link rel="manifest" href="/mesera.webmanifest">
+<meta name="theme-color" content="#FFC52E">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { background: #fff6dc; color: #3a2614; font-family: Roboto, Arial, sans-serif; line-height: 1.35; padding-bottom: 110px; }
@@ -734,6 +736,10 @@ main { padding: 4px 12px; max-width: 900px; margin: 0 auto; }
   });
   if (!nombre) pedirNombre();
 })();
+</script>
+<script>
+/* Necesario para instalarla como app. */
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
 </script>
 </body>
 </html>`;
