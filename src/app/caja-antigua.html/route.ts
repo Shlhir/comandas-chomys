@@ -21,6 +21,8 @@ const PAGINA = String.raw`<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Caja Chomy's</title>
+<link rel="manifest" href="/caja.webmanifest">
+<meta name="theme-color" content="#FFC52E">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { background: #fff6dc; color: #3a2614; font-family: Roboto, Arial, Helvetica, sans-serif; line-height: 1.35; padding-bottom: 40px; }
@@ -755,6 +757,10 @@ tfoot td { border-top: 2px solid #3a2614; font-size: 24px; font-weight: bold; pa
     if (!document.hidden) cargar();
   });
 })();
+</script>
+<script>
+/* Necesario para instalarla como app. */
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
 </script>
 </body>
 </html>`;
