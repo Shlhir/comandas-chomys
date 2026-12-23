@@ -2,6 +2,8 @@
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+// Chrome antiguo solo deja instalar la app si el service worker escucha "fetch".
+self.addEventListener("fetch", () => {});
 
 const esIOS = /iPad|iPhone|iPod/.test(self.navigator.userAgent);
 
