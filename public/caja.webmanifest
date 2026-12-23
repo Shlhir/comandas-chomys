@@ -1,8 +1,8 @@
 {
   "name": "Caja Chomy's",
   "short_name": "Caja",
-  "start_url": "/caja-antigua.html",
-  "scope": "/caja-antigua.html",
+  "start_url": "/caja-antigua",
+  "scope": "/caja-antigua",
   "display": "standalone",
   "background_color": "#FFF6DC",
   "theme_color": "#FFC52E",

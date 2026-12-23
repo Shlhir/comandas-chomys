@@ -1,8 +1,8 @@
 {
   "name": "Mesera Chomy's",
   "short_name": "Mesera",
-  "start_url": "/mesera-antigua.html",
-  "scope": "/mesera-antigua.html",
+  "start_url": "/mesera-antigua",
+  "scope": "/mesera-antigua",
   "display": "standalone",
   "background_color": "#FFF6DC",
   "theme_color": "#FFC52E",
