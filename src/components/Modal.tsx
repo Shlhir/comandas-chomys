@@ -42,11 +42,11 @@ export function Modal({ titulo, alCerrar, children, pie, ancho = "sm" }: Props) 
         aria-label={titulo}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className={`animate-subir flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-papel text-tierra shadow-2xl outline-none sm:rounded-3xl ${
+        className={`animate-subir flex max-h-[92vh] max-h-[92dvh] w-full flex-col rounded-t-3xl bg-papel text-tierra shadow-2xl outline-none sm:rounded-3xl ${
           ancho === "lg" ? "sm:max-w-2xl" : "sm:max-w-md"
         }`}
       >
-        <div className="flex items-center gap-3 border-b border-linea px-5 py-4">
+        <div className="flex shrink-0 items-center gap-3 border-b border-linea px-5 py-4">
           <h2 className="letrero text-2xl text-madera-oscura">{titulo}</h2>
           <button
             type="button"
@@ -57,8 +57,8 @@ export function Modal({ titulo, alCerrar, children, pie, ancho = "sm" }: Props) 
             <Icono nombre="cerrar" />
           </button>
         </div>
-        <div className="overflow-y-auto px-5 py-4">{children}</div>
-        {pie && <div className="border-t border-linea px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{pie}</div>}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-5 py-4 [touch-action:pan-y]">{children}</div>
+        {pie && <div className="shrink-0 border-t border-linea px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{pie}</div>}
       </div>
     </div>
   );
