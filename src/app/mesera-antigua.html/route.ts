@@ -24,6 +24,7 @@ const PAGINA = String.raw`<!doctype html>
 <title>Mesera Chomy's</title>
 <link rel="manifest" href="/mesera.webmanifest">
 <meta name="theme-color" content="#FFC52E">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.5/babel.min.js"></script>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { background: #fff6dc; color: #3a2614; font-family: Roboto, Arial, sans-serif; line-height: 1.35; padding-bottom: 110px; }
@@ -45,7 +46,8 @@ header h1 small { display: block; font-size: 13px; font-weight: normal; }
 #listos div { display: flex; align-items: center; gap: 8px; flex-shrink: 0; background: #fff; color: #2e7d32; border-radius: 14px; padding: 4px 4px 4px 12px; }
 #listos button { background: #2e7d32; color: #fff; }
 main { padding: 4px 12px; max-width: 900px; margin: 0 auto; }
-.mesas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.mesas { display: flex; flex-wrap: wrap; margin: -4px; }
+.mesa { width: calc(25% - 8px); margin: 4px; }
 .mesa { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px solid #e9d9b4; border-bottom-width: 5px; padding: 3px; overflow: hidden; word-break: break-word; }
 .mesa b { font-size: 34px; line-height: 1.1; }
 .mesa b.largo { font-size: 15px; }
@@ -62,7 +64,8 @@ main { padding: 4px 12px; max-width: 900px; margin: 0 auto; }
 .cats { display: flex; gap: 8px; overflow-x: auto; }
 .cats button { flex-shrink: 0; border-radius: 30px; font-weight: bold; }
 .cats button.activa { background: #7a4a22; color: #fff6dc; }
-.productos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.productos { display: flex; flex-wrap: wrap; margin: 10px -5px 0; }
+.prod { width: calc(50% - 10px); margin: 5px; }
 .prod { position: relative; min-height: 96px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; text-align: left; border: 2px solid #e9d9b4; border-bottom-width: 5px; }
 .prod.elegido { background: #ffe08a; border-color: #7a4a22; }
 .prod b { padding-right: 30px; }
@@ -85,8 +88,8 @@ main { padding: 4px 12px; max-width: 900px; margin: 0 auto; }
 #aviso { display: none; position: fixed; left: 12px; right: 12px; bottom: 100px; z-index: 20; background: #2e7d32; color: #fff; font-weight: bold; text-align: center; border-radius: 12px; padding: 14px; }
 #aviso.error { background: #c13a1b; }
 @media (min-width: 620px) {
-  .mesas { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .productos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mesa { width: calc(16.666% - 8px); }
+  .prod { width: calc(33.333% - 10px); }
 }
 </style>
 </head>
@@ -100,6 +103,52 @@ main { padding: 4px 12px; max-width: 900px; margin: 0 auto; }
 <div id="modal"></div>
 <div id="aviso"></div>
 <script>
+/* Compatibilidad con Safari 9 / iOS 9. */
+(function () {
+  if (!window.fetch) window.fetch = function (url, options) {
+    options = options || {};
+    return new Promise(function (resolve, reject) {
+      var xhr = new XMLHttpRequest();
+      xhr.open(options.method || "GET", url, true);
+      var headers = options.headers || {};
+      Object.keys(headers).forEach(function (key) { xhr.setRequestHeader(key, headers[key]); });
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        var response = { ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, text: function () { return Promise.resolve(xhr.responseText); }, json: function () { try { return Promise.resolve(JSON.parse(xhr.responseText)); } catch (e) { return Promise.reject(e); } } };
+        resolve(response);
+      };
+      xhr.onerror = function () { reject(new Error("Error de red")); };
+      xhr.ontimeout = function () { reject(new Error("Tiempo agotado")); };
+      if (options.signal) options.signal._xhr = xhr;
+      xhr.send(options.body || null);
+    });
+  };
+  if (!window.AbortController) window.AbortController = function () {
+    this.signal = { _xhr: null };
+    this.abort = function () { if (this.signal._xhr) this.signal._xhr.abort(); };
+  };
+  if (!window.createImageBitmap) window.createImageBitmap = function (file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var img = new Image();
+        img.onload = function () { resolve(img); };
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  };
+  if (window.HTMLCanvasElement && !HTMLCanvasElement.prototype.toBlob) HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+    var data = atob(this.toDataURL(type || "image/png", quality).split(",")[1]);
+    var bytes = new Uint8Array(data.length);
+    for (var i = 0; i < data.length; i++) bytes[i] = data.charCodeAt(i);
+    callback(new Blob([bytes], { type: type || "image/png" }));
+  };
+})();
+</script>
+<script type="text/babel" data-presets="env">
 (function () {
   "use strict";
   const URL_BASE = __URL__;
